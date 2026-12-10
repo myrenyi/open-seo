@@ -41,12 +41,14 @@ function makeRow(
       previousPosition: null,
       rankingUrl: null,
       serpFeatures: [],
+      paaQuestions: [],
     },
     mobile: {
       position: mobilePosition,
       previousPosition: null,
       rankingUrl: null,
       serpFeatures: [],
+      paaQuestions: [],
     },
   };
 }
@@ -192,8 +194,8 @@ describe("getDomainListFilterOptions", () => {
     ]);
 
     expect(options.devices).toEqual([
-      { value: "desktop", label: "Desktop" },
-      { value: "mobile", label: "Mobile" },
+      { value: "desktop", label: "桌面端" },
+      { value: "mobile", label: "移动端" },
     ]);
     expect(options.locations).toEqual([
       { value: "2250", label: "FR" },

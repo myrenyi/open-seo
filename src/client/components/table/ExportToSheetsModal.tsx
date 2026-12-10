@@ -46,14 +46,14 @@ export function ExportToSheetsModal() {
           type="button"
           className="btn btn-ghost btn-xs btn-square"
           onClick={closeExportToSheetsModal}
-          aria-label="Close"
+          aria-label="关闭"
         >
           <X className="size-4" />
         </button>
       </div>
 
       <p className="text-sm text-base-content/75">
-        Open a new Google Sheet and paste to fill it.
+        打开一个新的 Google 表格并粘贴数据即可填充。
       </p>
 
       <div className="flex justify-end">
@@ -62,7 +62,7 @@ export function ExportToSheetsModal() {
           className="btn btn-primary btn-sm gap-1.5"
           onClick={handleOpenSheet}
         >
-          Open new Google Sheet
+          打开新的 Google 表格
           <ExternalLink className="size-3.5" />
         </button>
       </div>

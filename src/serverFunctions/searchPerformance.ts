@@ -5,6 +5,7 @@ import {
   isExpectedGrantFailure,
 } from "@/server/features/gsc/services/GscService";
 import {
+  GSC_DEFAULT_ROW_LIMIT,
   resolveDateRange,
   type GscPerformanceFilter,
 } from "@/server/features/gsc/searchAnalytics";
@@ -29,6 +30,9 @@ const COUNTRY_ROW_LIMIT = 25;
 // Export pulls the whole dimension in one shot, capped at GSC's per-call max
 // (GSC_MAX_ROW_LIMIT). Large stores get everything up to this ceiling.
 const EXPORT_ROW_LIMIT = 1000;
+// 10 pages x 1000 rows = 10k queries per import. GSC allows startRow paging
+// well beyond this, so the cap only bounds the import work, not the API.
+const MAX_QUERY_PAGES = 10;
 
 /** Build GSC filter groups shared by every call. Device applies everywhere;
  *  country applies everywhere except the country breakdown itself (so the
@@ -175,6 +179,57 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
       }
       throw error;
     }
+  });
+
+/**
+ * Every GSC query for the current filters, paged through GSC's per-call row
+ * cap so large properties are not silently truncated at 1000 rows. Used by
+ * "import all queries" so a busy site's full query set lands in the saved
+ * keyword list.
+ */
+export const getAllGscQueries = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(searchPerformanceTableExportInputSchema)
+  .handler(async ({ data, context }) => {
+    const { startDate, endDate } = resolveDateRange({
+      dateRange: data.dateRange,
+    });
+    const { filters } = buildGscFilters(data);
+
+    const keywords: string[] = [];
+    const seen = new Set<string>();
+    let truncated = false;
+
+    for (let page = 0; page < MAX_QUERY_PAGES; page += 1) {
+      const result = await GscService.getPerformance({
+        projectId: context.projectId,
+        startDate,
+        endDate,
+        dimensions: ["query"],
+        filters,
+        rowLimit: GSC_DEFAULT_ROW_LIMIT,
+        startRow: page * GSC_DEFAULT_ROW_LIMIT,
+      });
+
+      const rows = toDimensionRows(result.rows);
+      if (rows.length === 0) break;
+
+      for (const row of rows) {
+        const key = row.key?.trim();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        keywords.push(key);
+      }
+
+      // A short page means we drained the result set.
+      if (rows.length < GSC_DEFAULT_ROW_LIMIT) {
+        truncated = false;
+        break;
+      }
+      truncated = true;
+    }
+
+    return { keywords, truncated };
   });
 
 /**

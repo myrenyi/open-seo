@@ -95,7 +95,7 @@ function ModelResultCard({
       {modelResult.fanOutQueries.length > 0 ? (
         <div className="border-t border-base-200 px-5 py-3">
           <p className="mb-2 text-xs font-medium uppercase tracking-wider text-base-content/50">
-            Related queries the model considered
+            模型考虑过的相关查询
           </p>
           <div className="flex flex-wrap gap-1.5">
             {modelResult.fanOutQueries.map((query, index) => (
@@ -164,7 +164,7 @@ function CitationsList({
           onClick={() => setExpanded((current) => !current)}
           className="mt-1.5 text-xs text-base-content/50 hover:text-base-content"
         >
-          {expanded ? "Show less" : `+${remaining} more`}
+          {expanded ? "收起" : `还有 ${remaining} 条`}
         </button>
       ) : null}
     </div>
@@ -198,7 +198,7 @@ function ModelHeader({
           <code className="text-xs text-base-content/50">{modelName}</code>
         ) : null}
         {status === "error" ? (
-          <span className="badge badge-error badge-sm">Error</span>
+          <span className="badge badge-error badge-sm">错误</span>
         ) : null}
         <BrandMentionBadge
           mentioned={brandMentioned}

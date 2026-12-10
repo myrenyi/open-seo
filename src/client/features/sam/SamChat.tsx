@@ -92,7 +92,7 @@ export function SamChat({
             className="flex shrink-0 items-center gap-1.5 text-xs text-base-content/60 transition-colors hover:text-base-content"
           >
             <Brain className="size-3.5" />
-            Project memory
+            项目记忆
           </Link>
         </div>
         <div className="flex min-h-0 flex-1">
@@ -134,10 +134,10 @@ export function SamChat({
         <Wrench className="size-6" />
       </div>
       <div className="space-y-1">
-        <p className="text-lg font-medium">What should we work on?</p>
+        <p className="text-lg font-medium">我们从哪儿开始？</p>
         <p className="max-w-sm text-sm text-base-content/60">
-          SAM is your in-app SEO agent with access to every OpenSEO research
-          tool. Start a chat to get going.
+          SAM 是你内置的 SEO 智能体，可以使用 OpenSEO 的全部研究工具。
+          开始一段对话即可。
         </p>
       </div>
       <button
@@ -151,7 +151,7 @@ export function SamChat({
         ) : (
           <Plus className="size-4" />
         )}
-        New chat
+        新建对话
       </button>
     </div>
   );

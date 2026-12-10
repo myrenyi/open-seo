@@ -1,5 +1,6 @@
 import {
   archiveProject,
+  deleteProject,
   createProject,
   getProjectForOrganization,
   listArchivedProjects,
@@ -20,6 +21,7 @@ export const ProjectService = {
   setProjectMarket,
   archiveProject,
   restoreProject,
+  deleteProject,
   listArchivedProjects,
   getProjectForOrganization,
 } as const;

@@ -74,7 +74,7 @@ export class OnboardingChatAgent extends AIChatAgent {
   /** Permanently remove this project's transcript for an account erasure. */
   async destroyForErasure(): Promise<void> {
     for (const socket of this.ctx.getWebSockets()) {
-      socket.close(1000, "Account erased");
+      socket.close(1000, "账号已删除");
     }
     this.abortAllRequests("GDPR erasure");
     this.resetTurnState();
@@ -112,7 +112,7 @@ export class OnboardingChatAgent extends AIChatAgent {
     const project = await ProjectRepository.getProjectById(this.name);
     if (!project) {
       return staticAssistantResponse(
-        "I couldn't find your project. Please refresh and try again.",
+        "找不到你的项目，请刷新后重试。",
       );
     }
     const { organizationId } = project;
@@ -203,7 +203,7 @@ export class OnboardingChatAgent extends AIChatAgent {
     return result.toUIMessageStreamResponse({
       onError: (error) => {
         console.error("[onboarding] chat stream error", error);
-        return "The assistant hit an error. Please try again.";
+        return "助手遇到错误，请重试。";
       },
     });
   }

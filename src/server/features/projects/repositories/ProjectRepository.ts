@@ -214,6 +214,24 @@ async function archiveProject(projectId: string, organizationId: string) {
   }
 }
 
+/** Permanently removes a project and everything scoped to it (audits, saved
+ *  keywords, rank tracking, Search Console / GA4 connections, project
+ *  context). Every child table cascades on project delete. */
+async function deleteProject(projectId: string, organizationId: string) {
+  const [row] = await db
+    .delete(projects)
+    .where(
+      and(
+        eq(projects.id, projectId),
+        eq(projects.organizationId, organizationId),
+      ),
+    )
+    .returning({ id: projects.id });
+
+  if (!row) {
+    throw new AppError("NOT_FOUND");
+  }
+}
 export const ProjectRepository = {
   listProjects,
   listArchivedProjects,
@@ -227,4 +245,5 @@ export const ProjectRepository = {
   tryCreateDefaultProject,
   archiveProject,
   restoreProject,
+  deleteProject,
 } as const;

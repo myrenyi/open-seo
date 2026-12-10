@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Info, Loader2, X } from "lucide-react";
 import { Modal } from "@/client/components/Modal";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { domainField, normalizeDomain } from "@/types/schemas/domain";
 import {
+  DEFAULT_SERP_DEPTH,
   depthToPages,
   pagesToDepth,
   estimateRankCheckCredits,
@@ -20,6 +22,7 @@ import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { SearchTargetingField } from "./SearchTargetingField";
 import { KeywordSuggestionStep } from "./KeywordSuggestionStep";
 import { useSaveConfigMutations } from "./useSaveConfigMutations";
+import { getGscConnection } from "@/serverFunctions/gsc";
 
 type Props = {
   projectId: string;
@@ -46,7 +49,7 @@ export function RankTrackingConfigModal({
         labelledBy="rank-config-modal-title"
       >
         <h2 id="rank-config-modal-title" className="sr-only">
-          Add Domain
+          添加域名
         </h2>
         <div className="flex min-h-40 items-center justify-center">
           <Loader2 className="size-5 animate-spin text-base-content/50" />
@@ -87,7 +90,9 @@ function RankTrackingConfigModalContent({
   const [languageCode, setLanguageCode] = useState(
     existingConfig?.languageCode ?? initialMarket.languageCode,
   );
-  const [serpDepth, setSerpDepth] = useState(existingConfig?.serpDepth ?? 40);
+  const [serpDepth, setSerpDepth] = useState(
+    existingConfig?.serpDepth ?? DEFAULT_SERP_DEPTH,
+  );
   const [schedule, setSchedule] = useState<
     RankTrackingConfig["scheduleInterval"]
   >(existingConfig?.scheduleInterval ?? "weekly");
@@ -128,16 +133,16 @@ function RankTrackingConfigModalContent({
     e.preventDefault();
     if (isPending) return;
     if (!domain.trim()) {
-      toast.error("Please enter a domain");
+      toast.error("请输入域名");
       return;
     }
     if (targetingMode === "local" && !locationName) {
-      toast.error("Please select a city or region for local targeting");
+      toast.error("请选择用于本地定向的城市或地区");
       return;
     }
     const parsedDomain = domainField.safeParse(domain);
     if (!parsedDomain.success) {
-      toast.error("Please enter a valid domain");
+      toast.error("请输入有效域名");
       return;
     }
     setDomain(parsedDomain.data);
@@ -147,6 +152,44 @@ function RankTrackingConfigModalContent({
       createMutation.mutate(parsedDomain.data);
     }
   };
+
+  const project = useProjectMarket(projectId);
+  const gscConnectionQuery = useQuery({
+    queryKey: ["gscConnection", projectId],
+    queryFn: () => getGscConnection({ data: { projectId } }),
+  });
+
+  // Domains the user can pick without typing: the project's own domain and
+  // the Search Console property bound to it.
+  const domainSuggestions = useMemo(() => {
+    const suggestions: { value: string; label: string }[] = [];
+    const seen = new Set<string>();
+    const push = (value: string | null | undefined, label: string) => {
+      if (!value) return;
+      let normalized: string;
+      try {
+        normalized = normalizeDomain(value);
+      } catch {
+        return;
+      }
+      if (seen.has(normalized)) return;
+      seen.add(normalized);
+      suggestions.push({ value: normalized, label });
+    };
+
+    push(
+      project?.domain,
+      `项目域名${project?.domain ? `（${project.domain}）` : ""}`,
+    );
+    const siteUrl = gscConnectionQuery.data?.siteUrl;
+    if (siteUrl) {
+      const host = siteUrl.startsWith("sc-domain:")
+        ? siteUrl.slice("sc-domain:".length)
+        : siteUrl;
+      push(host, `Search Console 站点（${siteUrl}）`);
+    }
+    return suggestions;
+  }, [gscConnectionQuery.data?.siteUrl, project?.domain]);
 
   const handleDomainBlur = () => {
     try {
@@ -187,7 +230,7 @@ function RankTrackingConfigModalContent({
     >
       <div className="flex items-center justify-between">
         <h2 id="rank-config-modal-title" className="text-lg font-semibold">
-          {isEdit ? "Edit Domain Config" : "Add Domain"}
+          {isEdit ? "编辑域名配置" : "添加域名"}
         </h2>
         <button className="btn btn-ghost btn-sm btn-square" onClick={onClose}>
           <X className="size-4" />
@@ -197,21 +240,46 @@ function RankTrackingConfigModalContent({
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="form-control">
           <label className="label">
-            <span className="label-text font-medium">Target Domain</span>
+            <span className="label-text font-medium">目标域名</span>
           </label>
           <input
             type="text"
+            list="rank-tracking-domain-suggestions"
             placeholder="example.com"
             className="input input-bordered w-full"
             value={domain}
             onChange={(e) => setDomain(e.target.value)}
             onBlur={handleDomainBlur}
           />
+          <datalist id="rank-tracking-domain-suggestions">
+            {domainSuggestions.map((suggestion) => (
+              <option key={suggestion.value} value={suggestion.value}>
+                {suggestion.label}
+              </option>
+            ))}
+          </datalist>
+          {domainSuggestions.length > 0 ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-base-content/50">
+                从项目中选择：
+              </span>
+              {domainSuggestions.map((suggestion) => (
+                <button
+                  key={suggestion.value}
+                  type="button"
+                  className="badge badge-sm badge-outline cursor-pointer hover:badge-primary"
+                  onClick={() => setDomain(suggestion.value)}
+                >
+                  {suggestion.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="form-control">
           <label className="label">
-            <span className="label-text font-medium">Country</span>
+            <span className="label-text font-medium">国家</span>
           </label>
           <LocationSelect
             value={locationCode}
@@ -234,7 +302,7 @@ function RankTrackingConfigModalContent({
 
         <div className="form-control">
           <label className="label">
-            <span className="label-text font-medium">Language</span>
+            <span className="label-text font-medium">语言</span>
           </label>
           <select
             className="select select-bordered w-full"
@@ -248,14 +316,14 @@ function RankTrackingConfigModalContent({
             ))}
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
-            Defaults to the country's language. Any language can be tracked in
-            any country — pick the one your customers search in.
+            默认使用该国家的语言。任何语言都可以在任意国家追踪 ——
+            请选择你的客户实际使用的语言。
           </div>
         </div>
 
         <div className="form-control">
           <label className="label">
-            <span className="label-text font-medium">Devices</span>
+            <span className="label-text font-medium">设备</span>
           </label>
           <select
             className="select select-bordered w-full"
@@ -271,27 +339,24 @@ function RankTrackingConfigModalContent({
               }
             }}
           >
-            <option value="both">Desktop + Mobile</option>
-            <option value="desktop">Desktop only</option>
-            <option value="mobile">Mobile only</option>
+            <option value="both">桌面端 + 移动端</option>
+            <option value="desktop">仅桌面端</option>
+            <option value="mobile">仅移动端</option>
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
-            Most Google searches come from mobile, but select this based on your
-            customer.
+            大多数 Google 搜索来自移动端，但仍应根据你的目标用户来选择。
           </div>
           {devices === "both" && (
             <div className="mt-1.5 flex items-start gap-1.5 text-xs text-info">
               <Info className="size-3.5 shrink-0 mt-0.5" />
-              <span>
-                Tracking both devices uses 2x credits per keyword check
-              </span>
+              <span>同时追踪两种设备时，每次关键词检查会消耗 2 倍积分</span>
             </div>
           )}
         </div>
 
         <div className="form-control">
           <label className="label">
-            <span className="label-text font-medium">Schedule</span>
+            <span className="label-text font-medium">检查频率</span>
           </label>
           <select
             className="select select-bordered w-full"
@@ -308,22 +373,22 @@ function RankTrackingConfigModalContent({
               }
             }}
           >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly (end of month)</option>
-            <option value="manual">Manual only</option>
+            <option value="daily">每天</option>
+            <option value="weekly">每周</option>
+            <option value="monthly">每月（月末）</option>
+            <option value="manual">仅手动</option>
           </select>
           {schedule === "daily" && (
             <div className="mt-1.5 flex items-start gap-1.5 text-xs text-warning">
               <Info className="size-3.5 shrink-0 mt-0.5" />
-              <span>Daily checks use 7x more credits than weekly</span>
+              <span>每天检查比每周消耗多 7 倍积分</span>
             </div>
           )}
         </div>
 
         <div className="form-control">
           <label className="label">
-            <span className="label-text font-medium">Search Depth</span>
+            <span className="label-text font-medium">搜索深度</span>
           </label>
           <select
             className="select select-bordered w-full"
@@ -332,13 +397,12 @@ function RankTrackingConfigModalContent({
           >
             {Array.from({ length: 10 }, (_, i) => i + 1).map((pages) => (
               <option key={pages} value={pages}>
-                {pages} {pages === 1 ? "page" : "pages"} (top {pages * 10}{" "}
-                results)
+                {pages} 页（前 {pages * 10} 条结果）
               </option>
             ))}
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
-            10 pages is ~8x more expensive than 1 page
+            10 页的成本约为 1 页的 8 倍
           </div>
         </div>
 
@@ -359,15 +423,14 @@ function RankTrackingConfigModalContent({
                 <span className="font-mono font-semibold text-base-content">
                   ~${costPerKeyword.toFixed(4)}
                 </span>{" "}
-                per keyword per check
+                每个关键词每次检查
               </div>
               {schedule !== "manual" && (
                 <div>
-                  50 keywords would cost{" "}
+                  50 个关键词每月约需{" "}
                   <span className="font-mono font-semibold text-base-content">
                     ~${(costPerKeyword * 50 * checksPerMonth).toFixed(2)}
                   </span>
-                  /month
                 </div>
               )}
             </div>
@@ -380,7 +443,7 @@ function RankTrackingConfigModalContent({
             className="btn btn-ghost btn-sm"
             onClick={onClose}
           >
-            Cancel
+            取消
           </button>
           <button
             type="submit"
@@ -388,7 +451,7 @@ function RankTrackingConfigModalContent({
             disabled={isPending || !domain.trim()}
           >
             {isPending && <Loader2 className="size-3.5 animate-spin" />}
-            {isEdit ? "Save Changes" : "Add Domain"}
+            {isEdit ? "保存修改" : "添加域名"}
           </button>
         </div>
       </form>

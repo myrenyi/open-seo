@@ -52,10 +52,10 @@ function RankTrackingConfigRoute() {
     return (
       <>
         <p className="text-sm text-base-content/70">
-          Domain configuration not found.
+          未找到该域名配置。
         </p>
         <button className="btn btn-ghost btn-sm" onClick={handleBack}>
-          Back to domains
+          返回域名列表
         </button>
       </>
     );

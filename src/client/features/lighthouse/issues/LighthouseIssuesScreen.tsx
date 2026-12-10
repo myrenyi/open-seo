@@ -72,12 +72,12 @@ export function LighthouseIssuesScreen(props: LighthouseIssuesScreenProps) {
 
   const issuesErrorMessage = getStandardErrorMessage(
     issuesQuery.error,
-    "Failed to load Lighthouse issues.",
+    "Lighthouse 问题加载失败。",
   );
   const showsLegacyPayloadNotice =
     issuesQuery.data != null && !issuesQuery.data.hasIssueDetails;
   const emptyMessage = showsLegacyPayloadNotice
-    ? "This audit was saved without issue-level Lighthouse details. Re-run the audit to populate this screen."
+    ? "本次审计保存时没有保留 Lighthouse 的问题明细。请重新运行审计以填充该页面。"
     : undefined;
 
   return (
@@ -106,9 +106,8 @@ export function LighthouseIssuesScreen(props: LighthouseIssuesScreenProps) {
               <div className="alert alert-warning">
                 <TriangleAlert className="size-4" />
                 <span>
-                  This Lighthouse run was stored before issue details were
-                  preserved. Re-run the audit to see category counts and issue
-                  cards.
+                  这次 Lighthouse 运行发生在保存问题明细之前。
+                  请重新运行审计以查看各分类数量和问题卡片。
                 </span>
               </div>
             ) : null}
@@ -167,10 +166,10 @@ function useLighthouseIssuesActions({
     try {
       const exported = await exportMutation.mutateAsync(data);
       downloadFile(exported.content, exported.filename, "application/json");
-      toast.success("Download started");
+      toast.success("下载已开始");
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Failed to export payload";
+        error instanceof Error ? error.message : "导出数据失败";
       toast.error(message);
     }
   };
@@ -181,7 +180,7 @@ function useLighthouseIssuesActions({
   ) => {
     const filename = `lighthouse-${variant}-${category}-issues.csv`;
     downloadFile(issuesToCsv(rows), filename, "text/csv");
-    toast.success("CSV download started");
+    toast.success("CSV 下载已开始");
   };
 
   const runExportSheets = (
@@ -203,7 +202,7 @@ function useLighthouseIssuesActions({
       toast.success(toastMessage);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Failed to copy payload";
+        error instanceof Error ? error.message : "复制数据失败";
       toast.error(message);
     }
   };

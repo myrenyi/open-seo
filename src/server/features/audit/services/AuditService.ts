@@ -132,7 +132,7 @@ async function startAudit(input: {
 async function getStatus(auditId: string, projectId: string) {
   let audit = await AuditRepository.getAuditForProject(auditId, projectId);
   if (!audit)
-    throw new AppError("NOT_FOUND", "Audit not found in this project.");
+    throw new AppError("NOT_FOUND", "该项目中未找到审计记录。");
 
   // Self-heal audits whose workflow died without reaching the mark-failed
   // step (instance terminated/errored, instance expired from retention, ...).
@@ -169,7 +169,7 @@ async function getResults(auditId: string, projectId: string) {
 
   const parsedConfig = parseAuditConfig(audit.config);
   if (!parsedConfig) {
-    throw new AppError("INTERNAL_ERROR", "Invalid audit configuration");
+    throw new AppError("INTERNAL_ERROR", "审计配置无效");
   }
 
   return {
@@ -253,7 +253,7 @@ async function remove(auditId: string, projectId: string) {
         );
       if (stillRunning) {
         console.error(`Failed to terminate audit workflow ${audit.id}:`, error);
-        throw new AppError("CONFLICT", "Unable to stop the running audit.");
+        throw new AppError("CONFLICT", "无法停止正在运行的审计。");
       }
     }
   }

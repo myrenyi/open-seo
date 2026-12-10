@@ -68,37 +68,37 @@ export function getModelAccent(model: PromptExplorerModel): ModelAccent {
 }
 
 const COUNTRY_LABELS: Record<WebSearchCountryCode, string> = {
-  US: "United States",
-  GB: "United Kingdom",
-  CA: "Canada",
-  AU: "Australia",
-  IE: "Ireland",
-  DE: "Germany",
-  FR: "France",
-  ES: "Spain",
-  IT: "Italy",
-  NL: "Netherlands",
-  PT: "Portugal",
-  PL: "Poland",
-  SE: "Sweden",
-  NO: "Norway",
-  DK: "Denmark",
-  BR: "Brazil",
-  MX: "Mexico",
-  IN: "India",
-  JP: "Japan",
-  KR: "South Korea",
-  SG: "Singapore",
-  HK: "Hong Kong",
-  TW: "Taiwan",
-  ZA: "South Africa",
+  US: "美国",
+  GB: "英国",
+  CA: "加拿大",
+  AU: "澳大利亚",
+  IE: "爱尔兰",
+  DE: "德国",
+  FR: "法国",
+  ES: "西班牙",
+  IT: "意大利",
+  NL: "荷兰",
+  PT: "葡萄牙",
+  PL: "波兰",
+  SE: "瑞典",
+  NO: "挪威",
+  DK: "丹麦",
+  BR: "巴西",
+  MX: "墨西哥",
+  IN: "印度",
+  JP: "日本",
+  KR: "韩国",
+  SG: "新加坡",
+  HK: "中国香港",
+  TW: "中国台湾",
+  ZA: "南非",
 };
 
 export function formatCountryLabel(code: WebSearchCountryCode): string {
   return COUNTRY_LABELS[code];
 }
 
-const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
+const NUMBER_FORMATTER = new Intl.NumberFormat("zh-CN");
 
 /** Render a count for display. Null/undefined renders as an em-dash. */
 export function formatCount(value: number | null | undefined): string {

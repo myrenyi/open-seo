@@ -11,20 +11,20 @@ const COLORS: Record<KeywordIntent, string> = {
 };
 
 const SHORT_LABELS: Record<KeywordIntent, string> = {
-  informational: "Info",
-  commercial: "Comm",
-  transactional: "Trans",
-  navigational: "Nav",
+  informational: "资讯",
+  commercial: "商业",
+  transactional: "交易",
+  navigational: "导航",
   unknown: "?",
 };
 
 /** Full intent labels, shared with the keyword filters so both stay in sync. */
 export const INTENT_LABELS: Record<KeywordIntent, string> = {
-  informational: "Informational",
-  commercial: "Commercial",
-  transactional: "Transactional",
-  navigational: "Navigational",
-  unknown: "Unknown",
+  informational: "资讯型",
+  commercial: "商业型",
+  transactional: "交易型",
+  navigational: "导航型",
+  unknown: "未知",
 };
 
 const DESCRIPTIONS: Record<
@@ -34,27 +34,27 @@ const DESCRIPTIONS: Record<
   informational: {
     label: INTENT_LABELS.informational,
     description:
-      "The searcher wants information or answers. Use this for educational content, guides, and comparison-light explainers.",
+      "搜索者希望获取信息或答案。适用于教程、指南以及轻对比类的科普内容。",
   },
   commercial: {
     label: INTENT_LABELS.commercial,
     description:
-      "The searcher is researching options before a purchase. Treat this as buying intent for comparisons, alternatives, and product-led pages.",
+      "搜索者正在比较购买前的选项。可视为购买意图，适合对比页、替代方案页和产品导向页面。",
   },
   transactional: {
     label: INTENT_LABELS.transactional,
     description:
-      "The searcher is ready to complete an action, often a purchase. Prioritize clear offers, pricing, trials, or conversion paths.",
+      "搜索者已准备好执行操作，通常是购买。应优先提供清晰的优惠、价格、试用或转化路径。",
   },
   navigational: {
     label: INTENT_LABELS.navigational,
     description:
-      "The searcher is looking for a specific site, brand, or page. These queries usually reward matching the expected destination.",
+      "搜索者在寻找某个特定站点、品牌或页面。此类查询通常需要与目标落地页高度匹配。",
   },
   unknown: {
     label: INTENT_LABELS.unknown,
     description:
-      "Intent was not available for this keyword, so avoid making content strategy decisions from this badge alone.",
+      "该关键词暂无可用的搜索意图数据，请勿仅凭此标签制定内容策略。",
   },
 };
 
@@ -67,7 +67,7 @@ export function IntentBadge({ intent }: { intent: KeywordIntent }) {
       ref={tooltip.triggerRef}
       className={`inline-flex h-6 min-w-11 cursor-help items-center justify-center rounded-full border px-2 text-xs font-semibold leading-none ${COLORS[intent]}`}
       tabIndex={0}
-      aria-label={`${details.label} search intent`}
+      aria-label={`${details.label}搜索意图`}
       aria-describedby={tooltip.isOpen ? tooltip.tooltipId : undefined}
       onMouseEnter={tooltip.open}
       onMouseLeave={tooltip.close}

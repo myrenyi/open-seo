@@ -16,6 +16,7 @@ import { SavedKeywordsBulkActionBar } from "@/client/features/saved-keywords/Sav
 import { SavedKeywordsBulkTagsModal } from "@/client/features/saved-keywords/SavedKeywordsBulkTagsModal";
 import { SavedKeywordsFilters } from "@/client/features/saved-keywords/SavedKeywordsFilters";
 import { SavedKeywordsHeader } from "@/client/features/saved-keywords/SavedKeywordsHeader";
+import { AddKeywordsModal } from "@/client/features/saved-keywords/AddKeywordsModal";
 import {
   DeleteSavedKeywordsModal,
   RemoveSavedKeywordsError,
@@ -62,6 +63,7 @@ function SavedKeywordsPage() {
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showTagModal, setShowTagModal] = useState(false);
+  const [addingKeywords, setAddingKeywords] = useState(false);
 
   const filters = useSavedKeywordsFilters();
   const [committedFilterValues, setCommittedFilterValues] = useState(
@@ -157,12 +159,10 @@ function SavedKeywordsPage() {
       captureClientEvent("saved_keywords:bulk_remove", {
         count: result.deletedCount,
       });
-      toast.success(
-        `${result.deletedCount} keyword${result.deletedCount !== 1 ? "s" : ""} removed`,
-      );
+      toast.success(`已移除 ${result.deletedCount} 个关键词`);
     },
     onError: (error) => {
-      setRemoveError(getStandardErrorMessage(error, "Remove failed."));
+      setRemoveError(getStandardErrorMessage(error, "移除失败。"));
     },
   });
 
@@ -184,12 +184,10 @@ function SavedKeywordsPage() {
       setRowSelection({});
       setShowTagModal(false);
       void invalidateSavedKeywords();
-      toast.success(
-        `Updated tags for ${result.taggedCount} keyword${result.taggedCount !== 1 ? "s" : ""}`,
-      );
+      toast.success(`已为 ${result.taggedCount} 个关键词更新标签`);
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Could not update tags"));
+      toast.error(getStandardErrorMessage(error, "标签更新失败"));
     },
   });
 
@@ -197,14 +195,10 @@ function SavedKeywordsPage() {
     mutationFn: () => refreshSavedKeywordMetrics({ data: { projectId } }),
     onSuccess: (result) => {
       void invalidateSavedKeywords();
-      toast.success(
-        `Updated stats for ${result.updated} keyword${result.updated !== 1 ? "s" : ""}`,
-      );
+      toast.success(`已更新 ${result.updated} 个关键词的统计`);
     },
     onError: (error) => {
-      toast.error(
-        getStandardErrorMessage(error, "Could not update keyword stats."),
-      );
+      toast.error(getStandardErrorMessage(error, "关键词统计更新失败。"));
     },
   });
 
@@ -244,10 +238,18 @@ function SavedKeywordsPage() {
           totalCount={totalCount}
           exporting={exporter.exporting}
           metricsRefreshing={refreshMetricsMutation.isPending}
+          onAdd={() => setAddingKeywords(true)}
           onExportCsv={() => void exporter.exportFilteredCsv()}
           onExportSheets={() => void exporter.exportFilteredSheets()}
           onRefreshMetrics={() => refreshMetricsMutation.mutate()}
         />
+
+        {addingKeywords ? (
+          <AddKeywordsModal
+            projectId={projectId}
+            onClose={() => setAddingKeywords(false)}
+          />
+        ) : null}
 
         <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
           <SavedKeywordsFilters
@@ -314,9 +316,7 @@ function SavedKeywordsPage() {
             void navigator.clipboard.writeText(
               selectedRows.map((row) => row.keyword).join("\n"),
             );
-            toast.success(
-              `${selectedCount} keyword${selectedCount !== 1 ? "s" : ""} copied`,
-            );
+            toast.success(`已复制 ${selectedCount} 个关键词`);
           }}
           onOpenTags={() => setShowTagModal(true)}
           onExportCsv={() => exporter.exportSelectionCsv(selectedRows)}

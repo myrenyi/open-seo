@@ -93,7 +93,7 @@ export const getSavedKeywordsSchema = z.object({
   tagNames: z.array(savedKeywordTagSchema).max(50).optional(),
   page: z.number().int().positive().default(1),
   pageSize: z
-    .union([z.literal(50), z.literal(100), z.literal(250)])
+    .union([z.literal(50), z.literal(100), z.literal(250), z.literal(500)])
     .default(50),
   sort: z.enum(savedKeywordSortFields).default("createdAt"),
   order: z.enum(sortDirs).default("desc"),
@@ -114,7 +114,7 @@ export const updateSavedKeywordTagsSchema = z
   .refine(
     (value) =>
       (value.addTags?.length ?? 0) > 0 || (value.removeTagIds?.length ?? 0) > 0,
-    "Add or remove at least one tag.",
+    "请至少添加或移除一个标签。",
   );
 
 export const updateSavedKeywordTagSchema = z

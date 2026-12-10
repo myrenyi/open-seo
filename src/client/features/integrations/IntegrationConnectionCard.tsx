@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 type IntegrationConnectionStatus =
   | "connected"
   | "disconnected"
-  | "setup_required";
+  | "setup_required"
+  /** The provider revoked the grant — the connection rows survive but every
+   *  API read fails until the user re-authorizes. */
+  | "expired";
 
 /** Shared shell for first-party connection cards such as GSC and GA4. */
 export function IntegrationConnectionCard({
@@ -44,13 +47,14 @@ function ConnectionStatusPill({
 }) {
   const connected = status === "connected";
   const setupRequired = status === "setup_required";
+  const expired = status === "expired";
   return (
     <span
       className={[
         "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
         connected
           ? "border-success/30 bg-success/10 text-success"
-          : setupRequired
+          : setupRequired || expired
             ? "border-warning/30 bg-warning/10 text-warning"
             : "border-base-300 bg-base-200 text-base-content/60",
       ].join(" ")}
@@ -60,16 +64,18 @@ function ConnectionStatusPill({
           "size-1.5 rounded-full",
           connected
             ? "bg-success"
-            : setupRequired
+            : setupRequired || expired
               ? "bg-warning"
               : "bg-base-content/40",
         ].join(" ")}
       />
       {connected
-        ? "Connected"
-        : setupRequired
-          ? "Setup required"
-          : "Not connected"}
+        ? "已连接"
+        : expired
+          ? "授权已过期"
+          : setupRequired
+            ? "需要初始化设置"
+            : "未连接"}
     </span>
   );
 }

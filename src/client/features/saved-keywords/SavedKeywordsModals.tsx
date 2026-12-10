@@ -24,7 +24,7 @@ export function DeleteSavedKeywordsModal({
   return (
     <Modal onClose={onClose} labelledBy="delete-keywords-title">
       <h3 id="delete-keywords-title" className="text-lg font-semibold">
-        Delete keywords?
+        删除这些关键词？
       </h3>
       <p className="text-sm text-base-content/70">
         This will permanently delete {selectedCount} saved keyword
@@ -36,7 +36,7 @@ export function DeleteSavedKeywordsModal({
           className="btn btn-ghost btn-sm"
           onClick={onClose}
         >
-          Cancel
+          取消
         </button>
         <button
           type="button"

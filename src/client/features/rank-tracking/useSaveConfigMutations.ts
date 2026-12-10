@@ -47,11 +47,11 @@ export function useSaveConfigMutations(input: {
       }),
     onSuccess: (result) => {
       captureClientEvent("rank_tracking:config_create");
-      toast.success("Domain added for rank tracking");
+      toast.success("已添加域名用于排名追踪");
       onCreated(result.id);
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Failed to save config"));
+      toast.error(getStandardErrorMessage(error, "保存配置失败"));
     },
   });
 
@@ -75,7 +75,7 @@ export function useSaveConfigMutations(input: {
       onUpdated();
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Failed to update config"));
+      toast.error(getStandardErrorMessage(error, "更新配置失败"));
     },
   });
 

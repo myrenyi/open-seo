@@ -166,7 +166,21 @@ function createEmptyDeviceResult(
     previousPosition,
     rankingUrl: null,
     serpFeatures: [],
+    paaQuestions: [],
   };
+}
+
+function parsePaaQuestions(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === "string");
+    }
+  } catch {
+    // ignore malformed rows
+  }
+  return [];
 }
 
 function toDeviceResult(
@@ -178,5 +192,6 @@ function toDeviceResult(
     previousPosition,
     rankingUrl: snapshot.url,
     serpFeatures: parseSerpFeatures(snapshot.serpFeatures),
+    paaQuestions: parsePaaQuestions(snapshot.paaQuestions),
   };
 }

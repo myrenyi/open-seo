@@ -20,7 +20,7 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
 
   const message = getStandardErrorMessage(
     error,
-    "Something went wrong. Please try again.",
+    "出错了，请重试。",
   );
   const errorCode = getErrorCode(error);
 
@@ -74,11 +74,11 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
           }}
           className="btn btn-primary btn-sm"
         >
-          Try Again
+          重试
         </button>
         {isRoot ? (
           <Link to="/" className="btn btn-sm">
-            Home
+            首页
           </Link>
         ) : (
           <Link
@@ -89,7 +89,7 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
               window.history.back();
             }}
           >
-            Go Back
+            返回
           </Link>
         )}
       </div>

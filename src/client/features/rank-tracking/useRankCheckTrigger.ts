@@ -40,7 +40,7 @@ export function useRankCheckTrigger({
       toast.success("Rank check started");
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Failed to start rank check"));
+      toast.error(getStandardErrorMessage(error, "启动排名检查失败"));
     },
   });
 

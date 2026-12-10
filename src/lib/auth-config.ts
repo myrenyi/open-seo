@@ -1,9 +1,21 @@
 import { env } from "cloudflare:workers";
 import { genericOAuth, organization } from "better-auth/plugins";
 import { baseAuthOptions } from "@/lib/auth-options";
+import { getEnvValueSync } from "@/server/lib/runtime-env";
 import { GA4_OAUTH_PROVIDER_ID, GA4_OAUTH_SCOPES } from "@/shared/ga4";
 import { GSC_OAUTH_PROVIDER_ID, GSC_OAUTH_SCOPES } from "@/shared/gsc";
 
+
+// Google endpoints used by the genericOAuth provider. Better Auth's
+// `discoveryUrl` fetch and its token refresh both happen server-side, so on a
+// host that can only reach Google through an HTTP proxy they must be pointed
+// at that proxy explicitly — `discoveryUrl` would otherwise override
+// `tokenUrl` and be fetched directly, hanging on every refresh once the
+// access token expires.
+function googleEndpoint(host: string, path: string): string {
+  const proxyBase = getEnvValueSync(env, "GOOGLE_API_PROXY_BASE")?.trim().replace(/\/+$/, "");
+  return proxyBase ? `${proxyBase}/${host}${path}` : `https://${host}${path}`;
+}
 export function createBaseAuthConfig() {
   return {
     ...baseAuthOptions,
@@ -58,8 +70,12 @@ export function createBaseAuthConfig() {
             providerId: GSC_OAUTH_PROVIDER_ID,
             clientId: env.GOOGLE_CLIENT_ID?.trim() ?? "",
             clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
-            discoveryUrl:
-              "https://accounts.google.com/.well-known/openid-configuration",
+            authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+            tokenUrl: googleEndpoint("oauth2.googleapis.com", "/token"),
+            userInfoUrl: googleEndpoint(
+              "openidconnect.googleapis.com",
+              "/v1/userinfo",
+            ),
             scopes: [...GSC_OAUTH_SCOPES],
             accessType: "offline", // request a refresh token
             prompt: "select_account consent",
@@ -69,8 +85,12 @@ export function createBaseAuthConfig() {
             providerId: GA4_OAUTH_PROVIDER_ID,
             clientId: env.GOOGLE_CLIENT_ID?.trim() ?? "",
             clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
-            discoveryUrl:
-              "https://accounts.google.com/.well-known/openid-configuration",
+            authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+            tokenUrl: googleEndpoint("oauth2.googleapis.com", "/token"),
+            userInfoUrl: googleEndpoint(
+              "openidconnect.googleapis.com",
+              "/v1/userinfo",
+            ),
             scopes: [...GA4_OAUTH_SCOPES],
             accessType: "offline",
             prompt: "select_account consent",
@@ -81,3 +101,5 @@ export function createBaseAuthConfig() {
     ],
   };
 }
+
+

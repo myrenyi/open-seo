@@ -121,7 +121,7 @@ function coreSiteTools(ctx: ToolContext): ToolSet {
       inputSchema: z.object({}),
       execute: async () => {
         if (!project.domain) {
-          throw new AppError("VALIDATION_ERROR", "Set a website domain first");
+          throw new AppError("VALIDATION_ERROR", "请先设置网站域名");
         }
         // Domain endpoints are Labs-only, so an unsupported market gets
         // content-only advice. Spend is bounded by the org's credit balance,
@@ -205,7 +205,7 @@ function coreSiteTools(ctx: ToolContext): ToolSet {
       }),
       execute: async ({ seed }) => {
         if (!project.domain) {
-          throw new AppError("VALIDATION_ERROR", "Set a website domain first");
+          throw new AppError("VALIDATION_ERROR", "请先设置网站域名");
         }
         try {
           const researchResult = await KeywordResearchService.research(

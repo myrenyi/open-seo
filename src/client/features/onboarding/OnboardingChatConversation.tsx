@@ -32,15 +32,15 @@ const TOOL_LABELS: Record<string, { running: string; done: string }> = {
   },
   "tool-research_keywords": {
     running: "Researching keywords",
-    done: "Keyword research",
+    done: "关键词研究",
   },
   "tool-get_domain_overview": {
     running: "Analyzing domain",
-    done: "Domain overview",
+    done: "域名概览",
   },
   "tool-get_serp_results": {
     running: "Checking search results",
-    done: "Search results",
+    done: "搜索结果",
   },
   "tool-find_serp_competitors": {
     running: "Finding competitors",
@@ -52,7 +52,7 @@ const TOOL_LABELS: Record<string, { running: string; done: string }> = {
   },
   "tool-get_backlinks_overview": {
     running: "Checking backlinks",
-    done: "Backlinks overview",
+    done: "反向链接概览",
   },
 };
 
@@ -65,7 +65,7 @@ const SUGGESTED_QUESTIONS = [
   "How will OpenSEO help me get more traffic?",
   "Compare OpenSEO and Claude",
   "What do I get after I upgrade?",
-  "How does the Google Search Console integration work?",
+  "Google Search Console 集成是如何工作的？",
   "Right fit for consultants and agencies?",
 ];
 
@@ -131,7 +131,7 @@ export function OnboardingChatConversation({
       setCheckoutError(
         getStandardErrorMessage(
           checkoutErr,
-          "We couldn't start checkout. Please refresh and try again.",
+          "无法开始结算，请刷新后重试。",
         ),
       );
       setIsStartingCheckout(false);
@@ -214,7 +214,7 @@ export function OnboardingChatConversation({
                 {/* Billing gates (free-question cap / out-of-credits) come
                     back as normal assistant messages now, so this only covers
                     genuine failures. */}
-                Something went wrong. Please refresh and try again.
+                出错了，请刷新后重试。
               </p>
             ) : null}
 
@@ -248,14 +248,14 @@ export function OnboardingChatConversation({
             <div className="mx-auto w-full max-w-2xl space-y-2">
               {showRemainingHint ? (
                 <p className="px-1 text-xs text-base-content/50">
-                  {remaining} free question{remaining === 1 ? "" : "s"} left.{" "}
+                  还剩 {remaining} 次免费提问。{" "}
                   <button
                     type="button"
                     className="link link-primary"
                     disabled={isStartingCheckout}
                     onClick={() => void startCheckout()}
                   >
-                    Upgrade for full access
+                    升级以获取完整权限
                   </button>
                 </p>
               ) : null}

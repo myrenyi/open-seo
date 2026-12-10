@@ -11,13 +11,13 @@ export const Route = createFileRoute("/_authenticated/oauth-consent")({
 const SCOPES = [
   {
     icon: Database,
-    label: "Read your OpenSEO data",
-    description: "Projects, keyword reports, and audit results.",
+    label: "读取你的 OpenSEO 数据",
+    description: "项目、关键词报告与审计结果。",
   },
   {
     icon: KeyRound,
-    label: "Act on your behalf via MCP",
-    description: "Run tools and write results back to your workspace.",
+    label: "通过 MCP 代你操作",
+    description: "运行工具，并把结果写回你的工作区。",
   },
 ];
 
@@ -55,7 +55,7 @@ function OAuthConsentPage() {
     } = await response.json();
 
     if (!response.ok) {
-      setError(data.error ?? "Unable to complete authorization.");
+      setError(data.error ?? "无法完成授权。");
       setIsSubmitting(false);
       return;
     }
@@ -65,7 +65,7 @@ function OAuthConsentPage() {
       return;
     }
 
-    setError("Authorization response did not include a redirect URL.");
+    setError("授权响应中没有包含跳转地址。");
     setIsSubmitting(false);
   }
 
@@ -77,9 +77,9 @@ function OAuthConsentPage() {
           alt="OpenSEO"
           className="size-10 rounded-lg"
         />
-        <h1 className="mt-5 text-xl font-semibold">Authorize MCP access</h1>
+        <h1 className="mt-5 text-xl font-semibold">授权 MCP 访问</h1>
         <p className="mt-2 text-sm text-base-content/70">
-          An MCP client is requesting access to your OpenSEO workspace.
+          某个 MCP 客户端正在请求访问你的 OpenSEO 工作区。
         </p>
       </div>
 
@@ -89,7 +89,7 @@ function OAuthConsentPage() {
             <User className="size-4" />
           </div>
           <div className="flex-1">
-            <div className="text-xs text-base-content/60">Signed in as</div>
+            <div className="text-xs text-base-content/60">当前登录账号</div>
             <div className="font-medium">{userEmail}</div>
           </div>
         </div>
@@ -97,7 +97,7 @@ function OAuthConsentPage() {
 
       <div className="mt-6">
         <div className="text-xs font-medium uppercase tracking-wide text-base-content/60">
-          This will allow it to
+          它将获得以下权限：
         </div>
         <ul className="mt-3 space-y-3">
           {SCOPES.map((scope) => (
@@ -127,7 +127,7 @@ function OAuthConsentPage() {
           disabled={isSubmitting}
           onClick={() => void respond(false)}
         >
-          Cancel
+          取消
         </button>
         <button
           type="button"
@@ -135,12 +135,12 @@ function OAuthConsentPage() {
           disabled={isSubmitting}
           onClick={() => void respond(true)}
         >
-          {isSubmitting ? "Authorizing..." : "Authorize"}
+          {isSubmitting ? "授权中..." : "授权"}
         </button>
       </div>
 
       <p className="mt-6 text-center text-xs text-base-content/50">
-        You can revoke access at any time in Settings.
+        你可以随时在「设置」中撤销授权。
       </p>
     </div>
   );

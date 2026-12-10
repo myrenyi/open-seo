@@ -2,7 +2,10 @@ import type { InferSelectModel } from "drizzle-orm";
 import { z } from "zod";
 import { rankTrackingConfigs } from "@/db/schema";
 import { isSupportedLanguageCode } from "@/shared/keyword-locations";
-import { MAX_TRACKED_KEYWORD_LENGTH } from "@/shared/rank-tracking";
+import {
+  MAX_KEYWORDS_PER_CONFIG,
+  MAX_TRACKED_KEYWORD_LENGTH,
+} from "@/shared/rank-tracking";
 import { domainField } from "@/types/schemas/domain";
 
 // ---------------------------------------------------------------------------
@@ -31,6 +34,8 @@ export interface RankTrackingDeviceResult {
   previousPosition: number | null;
   rankingUrl: string | null;
   serpFeatures: string[];
+  /** People Also Ask questions Google showed for this query. */
+  paaQuestions: string[];
 }
 
 export interface RankTrackingRow {
@@ -116,13 +121,54 @@ export const addKeywordsSchema = z.object({
   keywords: z
     .array(z.string().min(1).max(MAX_TRACKED_KEYWORD_LENGTH))
     .min(1)
-    .max(2000),
+    .max(MAX_KEYWORDS_PER_CONFIG),
 });
 
 export const removeKeywordsSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
-  keywordIds: z.array(z.string().uuid()).min(1).max(2000),
+  keywordIds: z.array(z.string().uuid()).min(1).max(MAX_KEYWORDS_PER_CONFIG),
+});
+
+/** Bulk setup: one entry per project to set up a tracker for. */
+export const bulkSetupRankTrackingSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        projectId: z.string().uuid(),
+        domain: domainField,
+        locationCode: z.number().int().positive(),
+        languageCode: languageCodeField,
+        locationName: z.string().min(1).max(200).optional(),
+        /** How many of the property's top queries to start tracking. */
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_KEYWORDS_PER_CONFIG)
+          .default(200),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+
+/** Resize several trackers' keyword sets to a target count, keeping the
+ *  property's highest-impression queries. */
+export const bulkAdjustRankTrackingSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        projectId: z.string().uuid(),
+        domain: domainField,
+        locationCode: z.number().int().positive(),
+        languageCode: languageCodeField,
+        /** How many of the property's top GSC queries to keep tracking. */
+        targetCount: z.number().int().min(1).max(MAX_KEYWORDS_PER_CONFIG),
+      }),
+    )
+    .min(1)
+    .max(50),
 });
 
 export const refreshMetricsSchema = z.object({

@@ -251,6 +251,44 @@ export const rankTrackingConfigs = pgTable(
   ],
 );
 
+/**
+ * One row per completed rank check: what it cost and what it covered.
+ * The hosted build meters through Autumn instead, but the self-hosted build
+ * has no billing provider, so this is the only local spend ledger.
+ */
+export const rankCheckSpends = pgTable(
+  "rank_check_spends",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id").notNull(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    configId: text("config_id").notNull(),
+    domain: text("domain").notNull(),
+    keywordCount: integer("keyword_count").notNull(),
+    devices: text("devices", {
+      enum: ["both", "desktop", "mobile"],
+    })
+      .notNull()
+      .default("desktop"),
+    serpDepth: integer("serp_depth").notNull(),
+    method: text("method", { enum: ["live", "queued"] })
+      .notNull()
+      .default("live"),
+    costUsd: real("cost_usd").notNull().default(0),
+    costCredits: integer("cost_credits").notNull().default(0),
+    createdAt: timestampColumn("created_at").notNull().default(isoNow),
+  },
+  (table) => [
+    uniqueIndex("rank_check_spends_run_idx").on(table.runId),
+    index("rank_check_spends_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+  ],
+);
+
 // Keywords tracked per domain config
 export const rankTrackingKeywords = pgTable(
   "rank_tracking_keywords",
@@ -327,6 +365,7 @@ export const rankSnapshots = pgTable(
     position: integer("position"), // null = not found in top 20
     url: text("url"),
     serpFeatures: text("serp_features"), // JSON array of feature type strings
+    paaQuestions: text("paa_questions"), // JSON array of People Also Ask questions
     checkedAt: timestampColumn("checked_at").notNull().default(isoNow),
   },
   (table) => [

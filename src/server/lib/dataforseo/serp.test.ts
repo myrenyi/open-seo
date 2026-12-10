@@ -9,12 +9,14 @@ import {
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
 
-function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
+function parseDataforseoRequestBody(
+  init: RequestInit | undefined,
+): Record<string, unknown>[] {
   const body = init?.body;
   if (typeof body !== "string") {
     throw new Error("Expected DataForSEO request body to be a string");
   }
-  return JSON.parse(body) as unknown;
+  return JSON.parse(body) as Record<string, unknown>[];
 }
 
 describe("rank check task queue", () => {
@@ -71,18 +73,20 @@ describe("rank check task queue", () => {
       ),
     ).toEqual(["https://api.dataforseo.com/v3/serp/google/organic/task_post"]);
 
-    // Every posted task asks DataForSEO to stop crawling at the target's
-    // organic listing — that is what cuts the actual crawl cost for ranking
-    // domains without false "not ranking" stops on sitelinks/PAA mentions.
-    const stopCrawl = {
-      stop_crawl_on_match: [
-        { match_value: "example.com", match_type: "with_subdomains" },
-      ],
-      find_targets_in: ["organic"],
-    };
-    expect(
-      parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1]),
-    ).toMatchObject([stopCrawl, stopCrawl, stopCrawl]);
+    // No stop_crawl_on_match: DataForSEO truncates the returned items before
+    // the target's own organic listing lands in the payload, which recorded a
+    // false "not ranking" — and it billed the full depth while doing so. We
+    // ask for the whole depth and pick the target out ourselves.
+    const posted = parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1]);
+    expect(posted).toMatchObject([
+      { depth: 20 },
+      { depth: 20 },
+      { depth: 20 },
+    ]);
+    for (const entry of posted) {
+      expect(entry.stop_crawl_on_match ?? null).toBeNull();
+      expect(entry.find_targets_in ?? null).toBeNull();
+    }
     expect(result.data).toEqual([
       {
         keyword: "alpha",
@@ -171,6 +175,7 @@ describe("rank check task queue", () => {
         position: 3,
         url: "https://www.example.com/page",
         serpFeatures: ["organic"],
+        paaQuestions: [],
       },
     });
   });

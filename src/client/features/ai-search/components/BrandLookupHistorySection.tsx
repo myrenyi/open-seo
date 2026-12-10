@@ -19,7 +19,7 @@ export function BrandLookupHistorySection({ projectId, ...props }: Props) {
     <SearchHistorySection
       {...props}
       emptyIcon={Sparkles}
-      emptyMessage="Search a brand name or domain to see how AI cites it"
+      emptyMessage="搜索品牌名称或域名，查看 AI 如何引用它"
       noun="lookup"
       renderItemLink={(item, content) => (
         <Link

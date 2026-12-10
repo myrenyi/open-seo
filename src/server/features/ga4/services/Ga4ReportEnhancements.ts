@@ -299,7 +299,7 @@ export function buildSiteSearchActivity(
     searchEventCount: eventCount,
     reason:
       status === "none"
-        ? "No measured site-search terms were reported for this period."
+        ? "本期没有可统计的站内搜索词数据。"
         : status === "unknown"
           ? "The fetched report is incomplete or limited, so site-search activity cannot be determined."
           : null,

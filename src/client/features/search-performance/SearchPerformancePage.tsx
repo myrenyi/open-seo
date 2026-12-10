@@ -3,10 +3,11 @@ import { Link } from "@tanstack/react-router";
 import {
   keepPreviousData,
   queryOptions,
+  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Download, Loader2, Sheet } from "lucide-react";
+import { Download, Loader2, Save, Sheet } from "lucide-react";
 import { toast } from "sonner";
 import { TableExportMenu } from "@/client/components/table/TableBulkActionBar";
 import { TablePagination } from "@/client/components/table/TablePagination";
@@ -25,9 +26,11 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   exportSearchPerformanceTable,
+  getAllGscQueries,
   getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
+import { saveKeywords } from "@/serverFunctions/keywords";
 import {
   GSC_DEVICES,
   SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
@@ -39,9 +42,9 @@ import {
 } from "@/types/schemas/search-performance";
 
 const RANGE_LABELS: Record<SearchPerformanceDateRange, string> = {
-  last_7_days: "Last 7 days",
-  last_28_days: "Last 28 days",
-  last_3_months: "Last 3 months",
+  last_7_days: "最近 7 天",
+  last_28_days: "最近 28 天",
+  last_3_months: "最近 3 个月",
 };
 const RANGE_OPTIONS = SEARCH_PERFORMANCE_RANGES.map((value) => ({
   value,
@@ -49,9 +52,9 @@ const RANGE_OPTIONS = SEARCH_PERFORMANCE_RANGES.map((value) => ({
 }));
 
 const DEVICE_LABELS: Record<SearchPerformanceDevice, string> = {
-  DESKTOP: "Desktop",
-  MOBILE: "Mobile",
-  TABLET: "Tablet",
+  DESKTOP: "桌面端",
+  MOBILE: "移动端",
+  TABLET: "平板端",
 };
 const DEVICE_OPTIONS = GSC_DEVICES.map((value) => ({
   value,
@@ -157,7 +160,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
   const tableRows = tableData?.connected ? tableData.rows : [];
   const hasNextPage = tableData?.connected ? tableData.hasNextPage : false;
 
-  // Warm the Queries tab (first page) as soon as the report connects so the tab
+  // Warm the 查询 tab (first page) as soon as the report connects so the tab
   // opens instantly instead of showing a spinner. Free first-party GSC data.
   useEffect(() => {
     if (report?.connected !== true) return;
@@ -172,6 +175,38 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
     );
   }, [report?.connected, projectId, range, device, country, queryClient]);
 
+  // Pull every GSC query for the current filters and store them as saved
+  // keywords, so the ranking tracker can pick them up in one go.
+  const importAllQueries = useMutation({
+    mutationFn: async () => {
+      const data = await getAllGscQueries({
+        data: { projectId, dimension: "query", ...filterInput },
+      });
+      const keywords = data.keywords;
+      if (keywords.length === 0) return 0;
+      // The save endpoint caps a single request at 500 keywords.
+      for (let index = 0; index < keywords.length; index += 500) {
+        await saveKeywords({
+          data: { projectId, keywords: keywords.slice(index, index + 500) },
+        });
+      }
+      return keywords.length;
+    },
+    onSuccess: (count) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["savedKeywords", projectId],
+      });
+      toast.success(
+        count > 0
+          ? `已从 Search Console 导入 ${count} 个关键词`
+          : "当前筛选条件下没有可导入的查询词",
+      );
+    },
+    onError: (error) => {
+      toast.error(getStandardErrorMessage(error, "导入 GSC 查询词失败"));
+    },
+  });
+
   const handleExport = async (target: ExportTarget) => {
     if (!report?.connected) return;
     try {
@@ -184,7 +219,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       });
       exportDimensionRows(dimension, data.rows, report.range, target);
     } catch (error) {
-      toast.error(getStandardErrorMessage(error, "Export failed"));
+      toast.error(getStandardErrorMessage(error, "导出失败"));
     }
   };
 
@@ -193,10 +228,10 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
       <div className="mx-auto max-w-7xl space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">Search Performance</h1>
+            <h1 className="text-2xl font-semibold">搜索性能</h1>
             <p className="text-sm text-base-content/70">
-              See your site&apos;s clicks, impressions, CTR, and position from
-              Google Search Console.
+              查看来自 Google Search Console
+              的点击量、展示量、点击率和平均排名。
             </p>
           </div>
           {report?.connected ? (
@@ -205,7 +240,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
               params={{ projectId }}
               className="link link-hover shrink-0 self-start text-sm font-medium text-base-content/60 transition-colors hover:text-base-content sm:mt-1"
             >
-              Change property
+              更换站点
             </Link>
           ) : null}
         </div>
@@ -231,17 +266,17 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   <TabButton
                     active={tab === "striking"}
                     onClick={() => setTab("striking")}
-                    label={`Striking distance (${report.strikingDistance.length})`}
+                    label={`接近首页 (${report.strikingDistance.length})`}
                   />
                   <TabButton
                     active={tab === "queries"}
                     onClick={() => setTab("queries")}
-                    label="Queries"
+                    label="热门查询"
                   />
                   <TabButton
                     active={tab === "pages"}
                     onClick={() => setTab("pages")}
-                    label="Pages"
+                    label="页面"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -256,9 +291,9 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                         isDevice(event.target.value) ? event.target.value : ALL,
                       );
                     }}
-                    aria-label="Device filter"
+                    aria-label="设备筛选"
                   >
-                    <option value={ALL}>All devices</option>
+                    <option value={ALL}>全部设备</option>
                     {DEVICE_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -269,9 +304,9 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                     className="select select-bordered select-sm w-36"
                     value={country}
                     onChange={(event) => setCountry(event.target.value)}
-                    aria-label="Country filter"
+                    aria-label="国家筛选"
                   >
-                    <option value={ALL}>All countries</option>
+                    <option value={ALL}>全部国家</option>
                     {report.countries.map((row) => (
                       <option key={row.key} value={row.key}>
                         {row.key.toUpperCase()}
@@ -286,7 +321,7 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                         setRange(event.target.value);
                       }
                     }}
-                    aria-label="Date range"
+                    aria-label="日期范围"
                   >
                     {RANGE_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -294,16 +329,31 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                       </option>
                     ))}
                   </select>
+                  {tab !== "pages" && (
+                    <button
+                      className="btn btn-sm gap-1 border border-base-300"
+                      onClick={() => importAllQueries.mutate()}
+                      disabled={importAllQueries.isPending}
+                      title="把当前筛选条件下 GSC 的全部查询词保存到「已保存关键词」"
+                    >
+                      {importAllQueries.isPending ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Save className="size-4" />
+                      )}
+                      导入全部查询词
+                    </button>
+                  )}
                   <TableExportMenu
                     buttonClassName="btn btn-ghost btn-sm gap-1"
                     actions={[
                       {
-                        label: "Export to Sheets",
+                        label: "导出到 Sheets",
                         icon: <Sheet className="size-4" />,
                         onClick: () => void handleExport("sheets"),
                       },
                       {
-                        label: "Download CSV",
+                        label: "下载 CSV",
                         icon: <Download className="size-4" />,
                         onClick: () => void handleExport("csv"),
                       },
@@ -316,10 +366,11 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                 <StrikingDistanceTable
                   projectId={projectId}
                   rows={report.strikingDistance}
+                  onViewAllQueries={() => setTab("queries")}
                 />
               ) : tableQuery.isPending ? (
                 <div className="flex items-center gap-2 p-8 text-sm text-base-content/60">
-                  <Loader2 className="size-4 animate-spin" /> Loading…
+                  <Loader2 className="size-4 animate-spin" /> 加载中…
                 </div>
               ) : tableQuery.isError ? (
                 <div className="p-4">
@@ -334,7 +385,12 @@ export function SearchPerformancePage({ projectId }: { projectId: string }) {
                   <div className="p-4">
                     <DimensionTable
                       rows={tableRows}
-                      keyLabel={tab === "queries" ? "Query" : "Page"}
+                      keyLabel={tab === "queries" ? "查询" : "页面"}
+                      projectId={projectId}
+                      selectable={tab === "queries"}
+                      defaultSortId={
+                        tab === "queries" ? "impressions" : "clicks"
+                      }
                     />
                   </div>
                   <TablePagination

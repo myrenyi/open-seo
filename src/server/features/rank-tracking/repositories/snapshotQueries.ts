@@ -186,6 +186,7 @@ export async function getSnapshotsForConfig(
       position: rankSnapshots.position,
       url: rankSnapshots.url,
       serpFeatures: rankSnapshots.serpFeatures,
+      paaQuestions: rankSnapshots.paaQuestions,
       checkedAt: rankSnapshots.checkedAt,
     })
     .from(rankSnapshots)
@@ -262,6 +263,7 @@ export async function getEarliestSnapshotsForKeywords(
         position: rankSnapshots.position,
         url: rankSnapshots.url,
         serpFeatures: rankSnapshots.serpFeatures,
+        paaQuestions: rankSnapshots.paaQuestions,
         checkedAt: rankSnapshots.checkedAt,
       })
       .from(rankSnapshots)

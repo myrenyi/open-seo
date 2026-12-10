@@ -60,7 +60,7 @@ describe("parseResearchTarget", () => {
     const result = parseResearchTarget("example.com", "subfolder");
     expect(result).toEqual({
       ok: false,
-      message: "Add a path to use Subfolder (e.g. example.com/blog)",
+      message: "请添加路径以使用子目录范围（例如 example.com/blog）",
     });
   });
 

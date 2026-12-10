@@ -7,6 +7,7 @@ import {
   isScheduledRankTrackingInterval,
   MAX_KEYWORDS_PER_CONFIG,
 } from "@/shared/rank-tracking";
+import { reconcilePluralKeywords } from "@/shared/keyword-plurals";
 
 async function addKeywords(
   configId: string,
@@ -30,13 +31,31 @@ async function addKeywords(
   }
 
   const existingKeywords = new Set(existing.map((kw) => kw.keyword));
-  const available = MAX_KEYWORDS_PER_CONFIG - existing.length;
+
+  // A domain must never carry both "electric crane" and "electric cranes":
+  // they rank for the same page, so the second one is a duplicate that
+  // doubles the check cost. The batch is reconciled against what is already
+  // tracked — an incoming singular evicts a tracked plural, an incoming
+  // plural whose singular is already tracked is skipped.
+  const { toAdd, toRemove, skipped } = reconcilePluralKeywords(
+    keywords,
+    existingKeywords,
+  );
+
+  const evictedIds = await RankTrackingRepository.removeKeywordsFromConfig(
+    existing
+      .filter((kw) => toRemove.includes(kw.keyword))
+      .map((kw) => kw.id),
+    configId,
+  );
+
+  const remainingCount = existing.length - evictedIds.length;
+  const available = MAX_KEYWORDS_PER_CONFIG - remainingCount;
   const seen = new Set<string>();
   const rows: Array<{ id: string; configId: string; keyword: string }> = [];
 
-  for (const raw of keywords) {
+  for (const normalized of toAdd) {
     if (rows.length >= available) break;
-    const normalized = raw.trim().toLowerCase();
     if (
       normalized &&
       !seen.has(normalized) &&
@@ -100,7 +119,15 @@ async function addKeywords(
     }
   }
 
-  return { added: addedIds.length, addedIds, scheduledEstimate };
+  return {
+    added: addedIds.length,
+    addedIds,
+    // Tracked plurals that were replaced by their singular.
+    removed: evictedIds.length,
+    // Incoming plurals dropped because their singular is already tracked.
+    skipped: skipped.length,
+    scheduledEstimate,
+  };
 }
 
 async function removeKeywords(

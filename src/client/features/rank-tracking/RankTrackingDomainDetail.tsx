@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCustomer } from "autumn-js/react";
@@ -14,6 +14,8 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { FreePlanAlert } from "./FreePlanAlert";
 import { RankTrackingDetailHeader } from "./RankTrackingDetailHeader";
 import { RankTrackingOverview } from "./RankTrackingOverview";
+import { SerpFeatureCoverage } from "./SerpFeatureCoverage";
+import { PaaTopicsPanel, usePaaTopics } from "./PaaTopicsPanel";
 import { RankTrackingTable } from "./RankTrackingTable";
 import {
   countMatrixRuns,
@@ -91,6 +93,8 @@ export function RankTrackingDomainDetail({
     config.devices === "mobile" ? "mobile" : "desktop",
   );
   const [viewMode, setViewMode] = useState<"table" | "history">("table");
+  const [paaExpanded, setPaaExpanded] = useState(false);
+  const paaSectionRef = useRef<HTMLDivElement>(null);
 
   const { data: resultsData, isLoading: resultsLoading } = useQuery({
     queryKey: ["rankTrackingResults", projectId, config.id, comparePeriod],
@@ -139,11 +143,9 @@ export function RankTrackingDomainDetail({
     });
     setShowAddKeywords(false);
     captureClientEvent("rank_tracking:keywords_add");
-    toast.success(
-      `${result.added} keyword${result.added !== 1 ? "s" : ""} added`,
-    );
+    toast.success(`已添加 ${result.added} 个关键词`);
     if (!result.checkTriggered && result.added > 0) {
-      toast.info("Use 'Check Now' to check these keywords");
+      toast.info("点击「立即检查」来检查这些关键词");
     }
   };
 
@@ -171,6 +173,36 @@ export function RankTrackingDomainDetail({
   };
 
   const rows = resultsData?.rows;
+  const paaTopics = usePaaTopics(rows ?? [], activeDevice);
+
+  // When a check finishes, surface what it harvested: the PAA questions are
+  // the most actionable thing it produced, so point the user at them.
+  const runStatusRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const status = latestRun?.status;
+    const previous = runStatusRef.current;
+    runStatusRef.current = status;
+    if (previous !== "running" && previous !== "pending") return;
+    if (status !== "completed") return;
+
+    setPaaExpanded(true);
+    const reveal = () =>
+      paaSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    toast.success("排名检查完成", {
+      description:
+        paaTopics.length > 0
+          ? `采集到 ${paaTopics.length} 个 PAA 问句，已展开选题库`
+          : "本次没有采集到 PAA 问句",
+      action: { label: "去看看", onClick: reveal },
+      duration: 8000,
+    });
+    // Defer the scroll until the results have repainted.
+    const timer = setTimeout(reveal, 400);
+    return () => clearTimeout(timer);
+  }, [latestRun?.status, paaTopics.length]);
   const run = resultsData?.run;
   const hasBothDevices = config.devices === "both";
   const { showDesktop, showMobile } = deviceVisibility(
@@ -193,25 +225,20 @@ export function RankTrackingDomainDetail({
         onClick={onBack}
       >
         <ArrowLeft className="size-3" />
-        Back to domains
+        返回域名列表
       </button>
 
       {config.lastSkipReason === "insufficient_credits" && (
         <div className="alert alert-warning text-sm py-2">
           <AlertTriangle className="size-4" />
-          <span>
-            Last scheduled check was skipped due to insufficient credits. Top up
-            your balance to resume automatic tracking.
-          </span>
+          <span>上次定时检查因积分不足被跳过。 充值后即可恢复自动追踪。</span>
         </div>
       )}
 
       {latestRun?.maybeStale && (
         <div className="alert alert-warning text-sm py-2">
           <AlertTriangle className="size-4" />
-          <span>
-            This run may be unresponsive and will be cleaned up automatically.
-          </span>
+          <span>这次运行可能已无响应，系统会自动清理。</span>
         </div>
       )}
 
@@ -253,6 +280,26 @@ export function RankTrackingDomainDetail({
           />
         )}
 
+        {/* Which SERP blocks the tracked queries land on, and the questions
+            Google surfaced alongside them. */}
+        {(rows?.length ?? 0) > 0 && (
+          <div className="space-y-3 px-4 pb-4">
+            <SerpFeatureCoverage
+              rows={rows ?? []}
+              device={activeDevice}
+              domain={config.domain}
+            />
+            <div ref={paaSectionRef}>
+              <PaaTopicsPanel
+                topics={paaTopics}
+                expanded={paaExpanded}
+                onToggleExpanded={() => setPaaExpanded((value) => !value)}
+                domain={config.domain}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Table toolbar */}
         <RankTrackingTableToolbar
           showFilters={showFilters}
@@ -285,7 +332,7 @@ export function RankTrackingDomainDetail({
             void navigator.clipboard.writeText(
               filtered.map((r) => r.keyword).join("\n"),
             );
-            toast.success("Keywords copied to clipboard");
+            toast.success("关键词已复制到剪贴板");
           }}
           onCheckNow={() => {
             const count = costEstimate?.keywordCount ?? rows?.length ?? 0;
@@ -334,6 +381,10 @@ export function RankTrackingDomainDetail({
               locationCode={config.locationCode}
               locationName={config.locationName}
               serpDepth={config.serpDepth}
+              onCheckKeyword={(row) => requestCheck(1, [row.trackingKeywordId])}
+              onCheckSelected={(keywordIds) =>
+                requestCheck(keywordIds.length, keywordIds)
+              }
             />
           )}
         </div>

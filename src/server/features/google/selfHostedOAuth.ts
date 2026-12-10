@@ -12,6 +12,7 @@ import { resolveLocalNoAuthContext } from "@/middleware/ensure-user/delegated";
 import { AppError } from "@/server/lib/errors";
 import { responseForAppError } from "@/server/lib/http-errors";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
+import { googleApiUrl } from "@/server/features/google/google-endpoints";
 import { GA4_OAUTH_PROVIDER_ID, GA4_OAUTH_SCOPES } from "@/shared/ga4";
 import { GSC_OAUTH_PROVIDER_ID, GSC_OAUTH_SCOPES } from "@/shared/gsc";
 import {
@@ -20,7 +21,8 @@ import {
 } from "./oauth-config";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+const GOOGLE_TOKEN_HOST = "oauth2.googleapis.com";
+const GOOGLE_TOKEN_PATH = "/token";
 
 export type SelfHostedGoogleOAuthIntegration = {
   providerId: string;
@@ -87,15 +89,17 @@ function base64UrlToBytes(value: string) {
 }
 
 async function getStateKey(clientSecret: string, stateNamespace: string) {
+  const raw = new TextEncoder().encode(`openseo:${stateNamespace}:${clientSecret}`);
+
+
   return crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(`openseo:${stateNamespace}:${clientSecret}`),
+    raw,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],
   );
 }
-
 async function signState(
   payload: string,
   clientSecret: string,
@@ -263,7 +267,7 @@ async function exchangeCode(input: {
   clientSecret: string;
   redirectUri: string;
 }) {
-  const response = await fetch(GOOGLE_TOKEN_URL, {
+  const response = await fetch(await googleApiUrl(GOOGLE_TOKEN_HOST, GOOGLE_TOKEN_PATH), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -331,6 +335,7 @@ export async function handleSelfHostedGoogleOAuthCallback(input: {
   const url = new URL(input.request.url);
   const stateParam = url.searchParams.get("state");
   if (!stateParam) {
+
     return new Response(
       `Missing ${input.integration.displayName} OAuth state`,
       {
@@ -401,6 +406,7 @@ export async function handleSelfHostedGoogleOAuthCallbackRequest(
       publicOrigin: getPublicOrigin(request),
     });
   } catch (error) {
+    console.error(`${integration.displayName} OAuth callback failed`, error);
     return responseForAppError(
       error,
       `${integration.displayName} OAuth failed`,

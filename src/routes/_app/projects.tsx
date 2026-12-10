@@ -1,9 +1,10 @@
 import * as React from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  deleteProject,
   getArchivedProjects,
   getProjects,
   restoreProject,
@@ -11,13 +12,23 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
+import { AddSiteModal } from "@/client/features/projects/AddSiteModal";
+import { DeleteProjectModal } from "@/client/features/projects/DeleteProjectModal";
 
 export const Route = createFileRoute("/_app/projects")({
   component: ProjectsPage,
 });
 
 function ProjectsPage() {
+  const queryClient = useQueryClient();
   const [creating, setCreating] = React.useState(false);
+  const [addingSite, setAddingSite] = React.useState(false);
+  const [deleting, setDeleting] = React.useState<{
+    id: string;
+    name: string;
+    domain: string | null;
+    archived: boolean;
+  } | null>(null);
   // Read after mount to keep SSR/first render stable.
   const [currentProjectId, setCurrentProjectId] = React.useState<string | null>(
     null,
@@ -30,26 +41,52 @@ function ProjectsPage() {
     queryFn: () => getProjects(),
   });
   const projects = projectsQuery.data ?? [];
+  const deleteMutation = useMutation({
+    mutationFn: (target: { id: string; archived: boolean }) =>
+      deleteProject({
+        data: target.archived
+          ? { archivedProjectId: target.id }
+          : { projectId: target.id },
+      }),
+    onSuccess: async () => {
+      // Prefix match invalidates both the active and archived lists.
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      setDeleting(null);
+      toast.success("项目已永久删除");
+    },
+    onError: (error) =>
+      toast.error(getStandardErrorMessage(error, "项目删除失败")),
+  });
 
   return (
     <div className="h-full overflow-auto bg-base-100 px-4 py-8 pb-24 md:px-6 md:py-12 md:pb-8">
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Projects</h1>
+            <h1 className="text-2xl font-bold tracking-tight">项目</h1>
             <p className="mt-1 text-sm text-base-content/60">
-              Each project is a separate workspace with its own Search Console,
-              rank tracking, and audits.
+              每个项目都是独立的工作区，拥有各自的 Search
+              Console、排名追踪和站点审计。
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm shrink-0"
-            onClick={() => setCreating(true)}
-          >
-            <Plus className="size-4" />
-            New project
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setAddingSite(true)}
+            >
+              <Plus className="size-4" />
+              添加站点
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm shrink-0"
+              onClick={() => setCreating(true)}
+            >
+              <Plus className="size-4" />
+              新建项目
+            </button>
+          </div>
         </div>
 
         {projectsQuery.isLoading ? (
@@ -72,32 +109,80 @@ function ProjectsPage() {
                       </span>
                       {project.id === currentProjectId ? (
                         <span className="shrink-0 rounded-full bg-base-300/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-base-content/60">
-                          Current
+                          当前
                         </span>
                       ) : null}
                     </span>
                     <span className="truncate text-xs text-base-content/50">
-                      {project.domain ?? "No domain set"}
+                      {project.domain ?? "未设置域名"}
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-base-content/40" />
+                  <span className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm btn-square text-base-content/40 hover:text-error"
+                      aria-label={`删除项目 ${project.name}`}
+                      title="永久删除项目"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setDeleting({
+                          id: project.id,
+                          name: project.name,
+                          domain: project.domain,
+                          archived: false,
+                        });
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                    <ChevronRight className="size-4 shrink-0 text-base-content/40" />
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
 
-        <ArchivedProjects />
+        <ArchivedProjects onDelete={setDeleting} />
       </div>
 
       {creating ? (
         <CreateProjectModal onClose={() => setCreating(false)} />
       ) : null}
+
+      {addingSite ? (
+        <AddSiteModal onClose={() => setAddingSite(false)} />
+      ) : null}
+
+      {deleting ? (
+        <DeleteProjectModal
+          projectName={deleting.name}
+          projectDomain={deleting.domain}
+          isPending={deleteMutation.isPending}
+          onClose={() => setDeleting(null)}
+          onConfirm={() =>
+            deleteMutation.mutate({
+              id: deleting.id,
+              archived: deleting.archived,
+            })
+          }
+        />
+      ) : null}
     </div>
   );
 }
 
-function ArchivedProjects() {
+function ArchivedProjects({
+  onDelete,
+}: {
+  onDelete: (project: {
+    id: string;
+    name: string;
+    domain: string | null;
+    archived: boolean;
+  }) => void;
+}) {
   const queryClient = useQueryClient();
   const archivedQuery = useQuery({
     queryKey: ["projects", "archived"],
@@ -111,17 +196,17 @@ function ArchivedProjects() {
     onSuccess: async () => {
       // Prefix match invalidates both the active and archived lists.
       await queryClient.invalidateQueries({ queryKey: ["projects"] });
-      toast.success("Project restored");
+      toast.success("项目已恢复");
     },
     onError: (error) =>
-      toast.error(getStandardErrorMessage(error, "Failed to restore project")),
+      toast.error(getStandardErrorMessage(error, "项目恢复失败")),
   });
 
   if (archived.length === 0) return null;
 
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-medium text-base-content/50">Archived</h2>
+      <h2 className="text-sm font-medium text-base-content/50">已归档</h2>
       <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300">
         {archived.map((project) => (
           <li
@@ -133,17 +218,35 @@ function ArchivedProjects() {
                 {project.name}
               </span>
               <span className="truncate text-xs text-base-content/50">
-                {project.domain ?? "No domain set"}
+                {project.domain ?? "未设置域名"}
               </span>
             </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm shrink-0"
-              onClick={() => restoreMutation.mutate(project.id)}
-              disabled={restoreMutation.isPending}
-            >
-              Restore
-            </button>
+            <span className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm shrink-0"
+                onClick={() => restoreMutation.mutate(project.id)}
+                disabled={restoreMutation.isPending}
+              >
+                恢复
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm btn-square text-base-content/40 hover:text-error"
+                aria-label={`永久删除项目 ${project.name}`}
+                title="永久删除"
+                onClick={() =>
+                  onDelete({
+                    id: project.id,
+                    name: project.name,
+                    domain: project.domain,
+                    archived: true,
+                  })
+                }
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </span>
           </li>
         ))}
       </ul>

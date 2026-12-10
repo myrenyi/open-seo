@@ -39,19 +39,19 @@ export function SearchConsoleOnboardingStep() {
     <div className="space-y-8">
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">
-          Connect with Google Search Console now?
+          现在就连接 Google Search Console？
         </h2>
 
         {project ? <GscConnect projectId={project.id} /> : <Checking />}
 
         <p className="hidden sm:block text-xs leading-relaxed text-base-content/55">
-          For now, Search Console data flows through the OpenSEO MCP. We're
-          building it into the OpenSEO app soon too.
+          目前 Search Console 数据通过 OpenSEO MCP 获取，我们也会很快把它
+          直接集成到 OpenSEO 应用里。
         </p>
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Choose country &amp; language</h2>
+        <h2 className="text-lg font-semibold">选择国家与语言</h2>
         {project ? <DefaultMarketPicker project={project} /> : <Checking />}
       </div>
     </div>
@@ -95,8 +95,8 @@ function DefaultMarketPicker({
         hideLanguageOnMobile
       />
       <p className="hidden sm:block text-xs leading-relaxed text-base-content/55">
-        We'll use this country and language for keyword, SERP, and domain data
-        unless you pick a different one. You can change it in project settings.
+        除非你另行指定，关键词、SERP 和域名数据都会使用这个国家和语言。
+        你可以在项目设置中修改。
       </p>
     </div>
   );
@@ -199,7 +199,7 @@ function GscConnect({ projectId }: { projectId: string }) {
       className="inline-flex items-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <GoogleGlyph className="size-[18px]" />
-      Connect with Google
+      使用 Google 账号连接
     </button>
   );
 }
@@ -208,7 +208,7 @@ function Checking() {
   return (
     <div className="flex items-center gap-2 text-sm text-base-content/50">
       <span className="loading loading-spinner loading-sm" />
-      Checking…
+      检查中…
     </div>
   );
 }

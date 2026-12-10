@@ -24,9 +24,9 @@ const SEVERITY_RULE: Record<IssueSeverity, string> = {
 };
 
 const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  critical: "Critical",
-  warning: "Warning",
-  info: "Info",
+  critical: "严重",
+  warning: "警告",
+  info: "提示",
 };
 
 interface IssueGroup {
@@ -92,10 +92,10 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
   if (issues.length === 0) {
     return (
       <div className="py-10 text-center text-base-content/60">
-        <p className="font-medium">No issues recorded for this audit.</p>
+        <p className="font-medium">本次审计没有记录到任何问题。</p>
         <p className="text-sm mt-1">
-          Either the site is in great shape, or this audit ran before issue
-          checks existed — run a new audit to get the full report.
+          要么站点状况良好，要么这次审计是在问题检测功能上线之前运行的 ——
+          重新运行一次审计即可获得完整报告。
         </p>
       </div>
     );
@@ -184,7 +184,7 @@ function IssueRow({ group }: { group: IssueGroup }) {
           )}
           {group.howToFix && (
             <p className="text-sm max-w-prose">
-              <span className="font-medium">How to fix: </span>
+              <span className="font-medium">如何修复：</span>
               <span className="text-base-content/80">{group.howToFix}</span>
             </p>
           )}

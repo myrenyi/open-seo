@@ -90,7 +90,7 @@ function OnboardingFlow({
         data: buildOnboardingPayload(answers, step, extra),
       }),
     onError: (error) => {
-      console.error("Failed to save onboarding answers", error);
+      console.error("保存引导问卷答案失败", error);
     },
   });
 
@@ -135,10 +135,10 @@ function OnboardingFlow({
   return (
     <PostSignupOnboarding
       firstName={firstName}
-      title={isExistingUser ? "Tell us about your work" : undefined}
+      title={isExistingUser ? "介绍一下你的工作" : undefined}
       helperText={
         isExistingUser
-          ? "A little context helps us decide where to focus. You can also reach me anytime at ben@openseo.so."
+          ? "多了解一些背景，能帮助我们决定优先方向。你也可以随时联系 ben@openseo.so。"
           : undefined
       }
       step={step}

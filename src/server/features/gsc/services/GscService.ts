@@ -5,6 +5,7 @@ import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 import { AppError } from "@/server/lib/errors";
 import {
   createGscClient,
+  probeGscGrant,
   type GscSite,
   type UrlInspectionResult,
 } from "@/server/lib/gscClient";
@@ -66,6 +67,15 @@ async function userHasGrant(userId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+/**
+ * Whether the stored Google grant can still mint an access token. True when
+ * the grant was revoked/expired — the connection rows still exist, so this is
+ * the only way to tell "connected" from "authorized".
+ */
+async function checkGrantHealth(userId: string) {
+  return probeGscGrant({ userId });
+}
+
 async function listGrantsForUser(userId: string) {
   return db
     .select({ id: account.id, accountId: account.accountId })
@@ -117,7 +127,7 @@ async function listSitesForUserWithGrantStatus(
       } catch (error) {
         if (!isExpectedGrantFailure(error)) {
           console.error(
-            "Failed to list Search Console sites for account",
+            "获取账号的 Search Console 站点列表失败",
             grant.accountId,
             error,
           );
@@ -160,13 +170,13 @@ async function setSite(input: {
   if (!match) {
     throw new AppError(
       "NOT_FOUND",
-      "That Search Console property isn't available on your connected Google account.",
+      "你连接的 Google 账号没有该 Search Console 资源。",
     );
   }
   if (match.permissionLevel === SITE_UNVERIFIED_PERMISSION) {
     throw new AppError(
       "FORBIDDEN",
-      "You don't have verified access to that Search Console property.",
+      "你没有该 Search Console 资源的验证权限。",
     );
   }
   let connectedAccountEmail: string | null = null;
@@ -305,6 +315,7 @@ async function inspectUrls(input: {
 export const GscService = {
   getConnection,
   userHasGrant,
+  checkGrantHealth,
   listSitesForUserWithGrantStatus,
   setSite,
   disconnect,

@@ -12,7 +12,7 @@ import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 
 const forgotPasswordSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
+  email: z.string().trim().email("请输入有效的邮箱地址。"),
 });
 
 export const Route = createFileRoute("/forgot-password")({
@@ -45,7 +45,7 @@ function ForgotPasswordPage() {
         if (result.error) {
           formApi.setErrorMap({
             onSubmit: {
-              form: result.error.message || "We couldn't send the reset email.",
+              form: result.error.message || "重置邮件发送失败。",
               fields: {},
             },
           });
@@ -54,7 +54,7 @@ function ForgotPasswordPage() {
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "We couldn't send the reset email right now. Please try again.",
+            form: "暂时无法发送重置邮件，请稍后重试。",
             fields: {},
           },
         });
@@ -77,13 +77,13 @@ function ForgotPasswordPage() {
 
           return (
             <AuthPageCard
-              title={isSuccess ? "Check your email" : "Forgot password"}
+              title={isSuccess ? "请查收邮件" : "忘记密码"}
               helperText={
                 isSuccess
-                  ? `If an account exists for ${submittedEmail}, we sent a reset link.`
+                  ? `如果 ${submittedEmail} 对应账号存在，我们已发送重置链接。`
                   : isHostedMode
-                    ? "Enter your email and we'll send you a password reset link."
-                    : "Password reset isn't available right now."
+                    ? "输入你的邮箱，我们会发送密码重置链接。"
+                    : "当前暂不支持密码重置。"
               }
               footer={
                 <p className="text-sm">
@@ -92,7 +92,7 @@ function ForgotPasswordPage() {
                     search={getSignInSearch(redirectTo)}
                     className="text-base-content/50 hover:text-base-content transition-colors"
                   >
-                    Back to sign in
+                    返回登录
                   </Link>
                 </p>
               }
@@ -100,8 +100,7 @@ function ForgotPasswordPage() {
               {isSuccess ? (
                 <div className="alert alert-success">
                   <span>
-                    If an account exists for that email, you'll receive password
-                    reset instructions shortly.
+                    如果该邮箱对应账号存在，你很快就会收到密码重置说明。
                   </span>
                 </div>
               ) : (
@@ -121,7 +120,7 @@ function ForgotPasswordPage() {
                           <input
                             type="email"
                             className="input input-bordered w-full"
-                            placeholder="Email address..."
+                            placeholder="邮箱地址..."
                             value={field.state.value}
                             onChange={(event) =>
                               field.handleChange(event.target.value)
@@ -145,7 +144,7 @@ function ForgotPasswordPage() {
                     className="btn btn-soft w-full"
                     disabled={!isHostedMode || isSubmitting}
                   >
-                    {isSubmitting ? "Sending reset link..." : "Send reset link"}
+                    {isSubmitting ? "发送中..." : "发送重置链接"}
                   </button>
                 </form>
               )}

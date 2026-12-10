@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileDown, Loader2, Sheet, Trash2 } from "lucide-react";
+import { FileDown, Loader2, Sheet, Trash2, Zap } from "lucide-react";
 import { Modal } from "@/client/components/Modal";
 import {
   AppDataTable,
@@ -19,6 +19,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { removeTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
+import { detectKeywordLanguage } from "@/shared/text-language";
 import { useRankTrackingColumns } from "./RankTrackingColumns";
 import { buildRankTrackingExport } from "./RankTrackingTableParts";
 import {
@@ -40,6 +41,8 @@ export function RankTrackingTable({
   locationCode,
   locationName,
   serpDepth,
+  onCheckKeyword,
+  onCheckSelected,
 }: {
   totalCount: number;
   rows: RankTrackingRow[];
@@ -53,6 +56,10 @@ export function RankTrackingTable({
   locationCode: number;
   locationName?: string | null;
   serpDepth: number;
+  /** Run a rank check for a single keyword. */
+  onCheckKeyword: (row: RankTrackingRow) => void;
+  /** Run a rank check for the rows currently ticked in the table. */
+  onCheckSelected: (keywordIds: string[]) => void;
 }) {
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
@@ -60,6 +67,9 @@ export function RankTrackingTable({
     null,
   );
   const selectAnchorRef = useRef<SelectionAnchor | null>(null);
+  // English-only by default: non-English queries (German, French, Russian
+  // buyers on an export site) have no comparable search volume or CPC.
+  const [englishOnly, setEnglishOnly] = useState(true);
 
   const handleKeywordClick = useCallback(
     (row: RankTrackingRow) =>
@@ -76,11 +86,21 @@ export function RankTrackingTable({
     domain,
     selectAnchorRef,
     onKeywordClick: handleKeywordClick,
+    onCheckKeyword,
     locationName,
   });
 
+  const visibleRows = useMemo(
+    () =>
+      englishOnly
+        ? rows.filter((row) => detectKeywordLanguage(row.keyword) === "english")
+        : rows,
+    [rows, englishOnly],
+  );
+  const foreignCount = rows.length - visibleRows.length;
+
   const table = useAppTable({
-    data: rows,
+    data: visibleRows,
     columns,
     initialState: {
       sorting: [{ id: defaultSortId, desc: false }],
@@ -143,7 +163,7 @@ export function RankTrackingTable({
       );
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Failed to remove keywords"));
+      toast.error(getStandardErrorMessage(error, "关键词移除失败"));
     },
   });
 
@@ -159,8 +179,22 @@ export function RankTrackingTable({
     return (
       <div className="rounded-xl border border-dashed border-base-300 p-10 text-center text-sm text-base-content/55">
         {totalCount === 0
-          ? 'No rank data yet. Click "Check Now" to run your first check.'
-          : "No keywords match your search."}
+          ? "还没有排名数据。点击「立即检查」运行第一次检查。"
+          : "没有匹配你搜索条件的关键词。"}
+      </div>
+    );
+  }
+
+  if (visibleRows.length === 0 && foreignCount > 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-base-300 p-10 text-center text-sm text-base-content/55 space-y-2">
+        <p>这 {foreignCount} 个关键词都不是英文，已被「只看英文」过滤掉。</p>
+        <button
+          className="btn btn-ghost btn-xs"
+          onClick={() => setEnglishOnly(false)}
+        >
+          显示全部 {foreignCount} 个
+        </button>
       </div>
     );
   }
@@ -173,21 +207,27 @@ export function RankTrackingTable({
         actions={
           <div className="flex items-center px-1.5">
             <TableBulkActionButton
+              icon={<Zap className="size-3.5" />}
+              onClick={() => onCheckSelected(selectedRows.map((row) => row.id))}
+            >
+              检查选中的 {selectedCount} 个
+            </TableBulkActionButton>
+            <TableBulkActionButton
               icon={<Trash2 className="size-3.5" />}
               onClick={() => setShowConfirm(true)}
               variant="danger"
             >
-              Remove
+              移除
             </TableBulkActionButton>
             <TableBulkExportMenu
               actions={[
                 {
-                  label: "Export to Sheets",
+                  label: "导出到表格",
                   icon: <Sheet className="size-4" />,
                   onClick: exportSelectionToSheets,
                 },
                 {
-                  label: "Export CSV",
+                  label: "导出 CSV",
                   icon: <FileDown className="size-4" />,
                   onClick: exportSelectionCsv,
                 },
@@ -204,7 +244,7 @@ export function RankTrackingTable({
           labelledBy="remove-keywords-title"
         >
           <h3 id="remove-keywords-title" className="text-lg font-semibold">
-            Remove keywords?
+            移除关键词？
           </h3>
           <p className="text-sm text-base-content/70">
             This will stop tracking {selectedCount} keyword
@@ -216,7 +256,7 @@ export function RankTrackingTable({
               className="btn btn-ghost btn-sm"
               onClick={() => setShowConfirm(false)}
             >
-              Cancel
+              取消
             </button>
             <button
               className="btn btn-error btn-sm gap-1"
@@ -228,7 +268,7 @@ export function RankTrackingTable({
               {removeMutation.isPending && (
                 <Loader2 className="size-3 animate-spin" />
               )}
-              Remove {selectedCount} keyword
+              移除 {selectedCount} 个关键词
               {selectedCount !== 1 ? "s" : ""}
             </button>
           </div>
@@ -249,8 +289,24 @@ export function RankTrackingTable({
       )}
 
       <AppDataTable table={table} getCellClassName={() => "align-top"} />
-      <p className="text-xs text-base-content/60 pt-2">
-        {rows.length} of {totalCount} keywords
+      <p className="text-xs text-base-content/60 pt-2 flex flex-wrap items-center gap-2">
+        <span>
+          共 {totalCount} 个关键词，显示 {visibleRows.length} 个
+        </span>
+        {foreignCount > 0 ? (
+          <>
+            <span>已隐藏 {foreignCount} 个非英文词</span>
+            <label className="inline-flex items-center gap-1 cursor-pointer">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-xs"
+                checked={englishOnly}
+                onChange={(event) => setEnglishOnly(event.target.checked)}
+              />
+              只看英文
+            </label>
+          </>
+        ) : null}
       </p>
     </>
   );

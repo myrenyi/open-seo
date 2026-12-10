@@ -2,34 +2,34 @@ import { FREE_MAX_AUDIT_PAGES } from "@/shared/audit-limits";
 import { isErrorCode, type ErrorCode } from "@/shared/error-codes";
 
 const STANDARD_MESSAGES: Record<ErrorCode, string> = {
-  UNAUTHENTICATED: "Please sign in and try again.",
+  UNAUTHENTICATED: "请登录后再试。",
   AUTH_CONFIG_MISSING:
-    "OpenSEO auth is not configured. Follow the README setup steps for Cloudflare Access.",
+    "OpenSEO 尚未完成认证配置。请按 README 中的 Cloudflare Access 配置步骤操作。",
   PAYMENT_REQUIRED:
-    "An active hosted subscription is required before you can use OpenSEO.",
+    "使用 OpenSEO 前需要开通有效的托管订阅。",
   INSUFFICIENT_CREDITS:
-    "You've run out of credits. Add more credits or upgrade your plan to continue.",
-  FORBIDDEN: "You do not have access to this resource.",
-  NOT_FOUND: "The requested resource was not found.",
+    "你的额度已用完。请购买额度或升级套餐后继续使用。",
+  FORBIDDEN: "你没有访问该资源的权限。",
+  NOT_FOUND: "未找到请求的资源。",
   AUDIT_CAPACITY_REACHED:
-    "You've reached audit capacity for your account. Delete old audits from your projects to start a new one.",
-  AUDIT_PAGE_LIMIT_EXCEEDED: `Free plan audits are limited to ${FREE_MAX_AUDIT_PAGES} pages. Upgrade to run larger audits.`,
+    "你的账号已达到审计容量上限。请从项目中删除旧审计后再发起新的审计。",
+  AUDIT_PAGE_LIMIT_EXCEEDED: `免费版审计最多抓取 ${FREE_MAX_AUDIT_PAGES} 个页面。升级后可运行更大规模的审计。`,
   AUDIT_ALREADY_RUNNING:
-    "You already have an audit running. Wait for it to finish or delete it before starting another.",
-  VALIDATION_ERROR: "Please check your input and try again.",
-  CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
+    "已有审计正在运行。请等待其完成或先删除，再发起新的审计。",
+  VALIDATION_ERROR: "请检查输入内容后重试。",
+  CRAWL_TARGET_BLOCKED: "该抓取目标被安全策略拦截。",
   BACKLINKS_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "已连接的 DataForSEO 账号存在账单或余额问题。",
   AI_SEARCH_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "已连接的 DataForSEO 账号存在账单或余额问题。",
   DATAFORSEO_AUTH_FAILED:
-    "DataForSEO rejected the API key. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password.",
-  RATE_LIMITED: "Too many requests. Please wait and try again.",
+    "DataForSEO 拒绝了该 API 密钥。请确认 DATAFORSEO_API_KEY 是 DataForSEO 登录名:密码的 base64 值。",
+  RATE_LIMITED: "请求过于频繁，请稍后重试。",
   UPSTREAM_UNAVAILABLE:
-    "The data provider is temporarily unavailable. Please retry in a moment.",
-  CONFLICT: "This request conflicts with existing data.",
+    "数据提供方暂时不可用，请稍后重试。",
+  CONFLICT: "该请求与现有数据冲突。",
   INTERNAL_ERROR:
-    "An unexpected error occurred. Please check server logs and try again.",
+    "发生了意外错误，请查看服务器日志后重试。",
 };
 
 // Setup errors cross the wire as "CODE: detail" (see toClientError) so the

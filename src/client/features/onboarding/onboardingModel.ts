@@ -4,25 +4,25 @@ import { getOnboardingAnswers } from "@/serverFunctions/onboarding";
 export const ONBOARDING_LAST_STEP = 3;
 
 export const INTEREST_OPTIONS = [
-  "AI workflows with Claude or Codex (MCP)",
-  "Keyword research",
-  "Competitor research",
-  "Backlink analysis",
-  "Site audits",
-  "Rank tracking",
-  "Other",
+  "用 Claude 或 Codex 跑 AI 工作流（MCP）",
+  "关键词研究",
+  "竞争对手研究",
+  "反向链接分析",
+  "站点审计",
+  "排名追踪",
+  "其他",
 ] as const;
 
 export const WORK_FOR_OPTIONS = [
-  "My own startup or business",
-  "My clients",
-  "My employer's website",
-  "My own side project",
-  "I'm exploring before choosing a project",
-  "Other",
+  "我自己的创业公司或业务",
+  "我的客户",
+  "我雇主的网站",
+  "我自己的业余项目",
+  "还在探索，尚未选定项目",
+  "其他",
 ] as const;
 
-export const CLIENT_WORK_FOR = "My clients";
+export const CLIENT_WORK_FOR = "我的客户";
 
 export const CLIENT_WEBSITE_COUNT_OPTIONS = [
   "1–3",
@@ -37,9 +37,9 @@ export const SOURCE_OPTIONS = [
   "Reddit",
   "X / Twitter",
   "GitHub",
-  "AI (Claude, ChatGPT, etc)",
-  "Friend or colleague",
-  "Other",
+  "AI（Claude、ChatGPT 等）",
+  "朋友或同事",
+  "其他",
 ] as const;
 
 // Keep the mobile list short: these still count as known options, they just
@@ -47,7 +47,7 @@ export const SOURCE_OPTIONS = [
 export const SOURCE_OPTIONS_HIDDEN_ON_MOBILE = [
   "Reddit",
   "X / Twitter",
-  "AI (Claude, ChatGPT, etc)",
+  "AI（Claude、ChatGPT 等）",
 ] as const;
 
 /** In-progress form state. Step is tracked separately in the URL. */
@@ -84,7 +84,7 @@ function restoreSingleChoice(
 ): { value: string; other: string } {
   if (!saved) return { value: "", other: "" };
   if (options.includes(saved)) return { value: saved, other: "" };
-  return { value: "Other", other: saved };
+  return { value: "其他", other: saved };
 }
 
 export function restoreOnboardingAnswers(
@@ -100,7 +100,7 @@ export function restoreOnboardingAnswers(
   const found = restoreSingleChoice(saved.foundVia, SOURCE_OPTIONS);
 
   return {
-    selectedInterests: custom.length > 0 ? [...known, "Other"] : known,
+    selectedInterests: custom.length > 0 ? [...known, "其他"] : known,
     interestOther: custom[0] ?? "",
     workFor: work.value,
     workForOther: work.other,
@@ -121,12 +121,12 @@ export function buildOnboardingPayload(
   extra: { completed?: boolean } = {},
 ) {
   const interestedFeatures = answers.selectedInterests.map((value) =>
-    value === "Other" && answers.interestOther.trim()
+    value === "其他" && answers.interestOther.trim()
       ? answers.interestOther.trim()
       : value,
   );
   const workFor =
-    answers.workFor === "Other" && answers.workForOther.trim()
+    answers.workFor === "其他" && answers.workForOther.trim()
       ? answers.workForOther.trim()
       : answers.workFor || undefined;
   // Only persist a client-site estimate when "My clients" is selected; clear it
@@ -134,7 +134,7 @@ export function buildOnboardingPayload(
   const clientWebsiteCount =
     answers.workFor === CLIENT_WORK_FOR ? answers.clientWebsiteCount : "";
   const foundVia =
-    answers.source === "Other" && answers.sourceOther.trim()
+    answers.source === "其他" && answers.sourceOther.trim()
       ? answers.sourceOther.trim()
       : answers.source || undefined;
 

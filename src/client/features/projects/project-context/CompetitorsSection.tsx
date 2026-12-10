@@ -54,8 +54,8 @@ export function CompetitorsSection({
   return (
     <section className="space-y-3">
       <SectionHeader
-        title="Competitors"
-        hint="The sites you measure yourself against."
+        title="竞争对手"
+        hint="你用来衡量自己的那些站点。"
         action={
           <button
             type="button"
@@ -63,7 +63,7 @@ export function CompetitorsSection({
             onClick={() => setAdding(true)}
           >
             <Plus className="size-3.5" />
-            Add competitor
+            添加竞争对手
           </button>
         }
       />
@@ -81,8 +81,7 @@ export function CompetitorsSection({
       {competitors.length === 0 ? (
         adding ? null : (
           <EmptyState>
-            No competitors yet. Add the sites you compete with, or ask SAM to
-            find them from your rankings and save them here.
+            还没有竞争对手。添加与你竞争的站点，或让 SAM 根据你的排名找出来并存到这里。
           </EmptyState>
         )
       ) : (
@@ -190,26 +189,26 @@ function CompetitorForm({
           placeholder="competitor.com"
           maxLength={255}
           className="input input-bordered input-sm w-full"
-          aria-label="Competitor domain"
+          aria-label="竞争对手域名"
         />
         <input
           type="text"
           value={draft.name}
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-          placeholder="Name (optional)"
+          placeholder="名称（可选）"
           maxLength={120}
           className="input input-bordered input-sm w-full"
-          aria-label="Competitor name"
+          aria-label="竞争对手名称"
         />
       </div>
       <input
         type="text"
         value={draft.notes}
         onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-        placeholder="Why they matter — e.g. wins every comparison keyword (optional)"
+        placeholder="他们为什么重要 —— 例如：拿下了所有对比类关键词（可选）"
         maxLength={500}
         className="input input-bordered input-sm w-full"
-        aria-label="Competitor notes"
+        aria-label="竞争对手备注"
       />
       <FormActions
         pending={pending}

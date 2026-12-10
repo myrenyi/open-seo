@@ -13,25 +13,25 @@ const FEATURE_SHORT_LABELS: Record<string, string> = {
   featured_snippet: "FS",
   people_also_ask: "PAA",
   ai_overview: "AI",
-  local_pack: "Local",
+  local_pack: "本地",
   knowledge_panel: "KP",
-  video: "Video",
-  images: "Img",
-  shopping: "Shop",
-  top_stories: "News",
+  video: "视频",
+  images: "图片",
+  shopping: "购物",
+  top_stories: "新闻",
 };
 
 const FEATURE_TOOLTIPS: Record<string, string> = {
   featured_snippet:
-    "Featured Snippet — highlighted answer box at top of results",
-  people_also_ask: "People Also Ask — expandable related questions",
-  ai_overview: "AI Overview — AI-generated summary at top of search",
-  local_pack: "Local Pack — map with local business listings",
-  knowledge_panel: "Knowledge Panel — info box about an entity",
-  video: "Video — video results shown in the SERP",
-  images: "Images — image results shown in the SERP",
-  shopping: "Shopping — product listings with prices",
-  top_stories: "Top Stories — news articles carousel",
+    "精选摘要 —— 结果顶部高亮显示的答案框",
+  people_also_ask: "相关问题 —— 可展开的相关问题列表",
+  ai_overview: "AI 概览 —— 搜索顶部的 AI 生成摘要",
+  local_pack: "本地商家 —— 含本地商家信息的地图版块",
+  knowledge_panel: "知识面板 —— 关于某个实体的信息框",
+  video: "视频 —— SERP 中展示的视频结果",
+  images: "图片 —— SERP 中展示的图片结果",
+  shopping: "购物 —— 带价格的商品列表",
+  top_stories: "热门新闻 —— 新闻文章轮播",
 };
 
 export function SerpFeatureTags({ features }: { features: string[] }) {
@@ -74,7 +74,7 @@ export function DeviceRankCell({
         </span>
         <span className="text-base-content/30">→</span>
         <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-error/20 text-error">
-          lost
+          已丢失
         </span>
       </span>
     );
@@ -165,8 +165,8 @@ export function csvChange(
   current: number | null,
   previous: number | null,
 ): number | string {
-  if (previous === null) return current !== null ? "new" : "";
-  if (current === null) return "lost";
+  if (previous === null) return current !== null ? "新增" : "";
+  if (current === null) return "已丢失";
   return previous - current;
 }
 
@@ -177,27 +177,27 @@ export function buildRankTrackingExport(
   locationName?: string | null,
 ): { headers: string[]; rows: (string | number)[][] } {
   const headers = [
-    "Keyword",
-    // Exports lack the table's tooltip, so name the city inline.
+    "关键词",
+    // 导出文件没有表头提示，所以在表头里直接写明城市。
     locationName
-      ? `Local volume (${formatLocationLabel(locationName, 2)})`
-      : "Volume",
+      ? `本地搜索量（${formatLocationLabel(locationName, 2)}）`
+      : "搜索量",
     "KD",
     "CPC",
     ...(showDesktop
       ? [
-          "Desktop Position",
-          "Desktop Change",
-          "Desktop URL",
-          "Desktop SERP Features",
+          "桌面端排名",
+          "桌面端变化",
+          "桌面端网址",
+          "桌面端 SERP 特性",
         ]
       : []),
     ...(showMobile
       ? [
-          "Mobile Position",
-          "Mobile Change",
-          "Mobile URL",
-          "Mobile SERP Features",
+          "移动端排名",
+          "移动端变化",
+          "移动端网址",
+          "移动端 SERP 特性",
         ]
       : []),
   ];
@@ -251,7 +251,7 @@ export function exportRankTrackingCsv(
   locationName?: string | null,
 ) {
   if (sorted.length === 0) {
-    toast.error("No data to export");
+    toast.error("没有可导出的数据");
     return;
   }
   const { headers, rows } = buildRankTrackingExport(

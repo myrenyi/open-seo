@@ -86,18 +86,18 @@ export function AreaTrendChart({ trend }: { trend: MonthlySearch[] }) {
   }, []);
 
   const monthLabels = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
+    "1月",
+    "2月",
+    "3月",
+    "4月",
+    "5月",
+    "6月",
+    "7月",
+    "8月",
+    "9月",
+    "10月",
+    "11月",
+    "12月",
   ];
   const data = last12.map((m) => ({
     month: monthLabels[m.month - 1],
@@ -110,7 +110,7 @@ export function AreaTrendChart({ trend }: { trend: MonthlySearch[] }) {
     <div
       ref={containerRef}
       className="w-full h-[210px] min-w-0"
-      aria-label="Search trend chart"
+      aria-label="搜索趋势图"
     >
       {chartWidth > 0 ? (
         <AreaChart
@@ -167,7 +167,7 @@ export function AreaTrendChart({ trend }: { trend: MonthlySearch[] }) {
           <Area
             type="monotone"
             dataKey="searchVolume"
-            name="Search volume"
+            name="搜索量"
             stroke="var(--color-primary)"
             strokeWidth={2}
             fill="url(#trendGrad)"

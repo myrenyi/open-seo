@@ -18,10 +18,10 @@ import {
 const SUPPORT_EMAIL = "ben@openseo.so";
 
 const PLAN_FEATURES = [
-  "Keyword research, backlinks, rank tracking, and site audits",
-  "MCP server and agent skills for Claude, Cursor, and ChatGPT",
-  "Google Search Console Integration",
-  "Includes $10.00 of Usage Credits each month",
+  "关键词研究、反向链接、排名追踪与站点审计",
+  "面向 Claude、Cursor 和 ChatGPT 的 MCP 服务器与智能体技能",
+  "Google Search Console 集成",
+  "每月包含 $10.00 使用额度",
 ];
 
 // How long the post-checkout "finalizing" screen polls Autumn before giving
@@ -134,18 +134,18 @@ function SubscribePage() {
           className="mx-auto size-10 rounded-lg"
         />
         <h1 className="text-xl font-semibold">
-          Finalizing your subscription&hellip;
+          正在完成订阅&hellip;
         </h1>
         <span className="loading loading-spinner loading-md" />
         <p className="text-sm text-base-content/60">
-          This usually takes a few seconds.
+          通常只需几秒钟。
         </p>
         <p className="text-xs text-base-content/50">
-          Taking longer?{" "}
+          等待太久？{" "}
           <a className="link" href={`mailto:${SUPPORT_EMAIL}`}>
-            Email {SUPPORT_EMAIL}
+            发送邮件至 {SUPPORT_EMAIL}
           </a>
-          .
+          。
         </p>
       </div>
     );
@@ -160,13 +160,13 @@ function SubscribePage() {
             alt="OpenSEO"
             className="mx-auto size-10 rounded-lg"
           />
-          <h1 className="text-xl font-semibold">Billing unavailable</h1>
+          <h1 className="text-xl font-semibold">账单暂不可用</h1>
         </div>
 
         <p className="text-sm text-center text-base-content/70">
           {getStandardErrorMessage(
             customerQuery.error,
-            "We couldn't verify your billing status right now. Please try again.",
+            "暂时无法确认你的账单状态，请重试。",
           )}
         </p>
 
@@ -177,7 +177,7 @@ function SubscribePage() {
             void customerQuery.refetch();
           }}
         >
-          Try again
+          重试
         </button>
       </div>
     );
@@ -200,7 +200,7 @@ function SubscribePage() {
       setError(
         getStandardErrorMessage(
           err,
-          "We couldn't start the checkout. Please try again.",
+          "无法发起结算，请重试。",
         ),
       );
       setIsAttaching(false);
@@ -221,19 +221,19 @@ function SubscribePage() {
         />
         <h1 className="text-xl font-semibold">
           {isUpgradeFlow
-            ? "Upgrade your plan"
+            ? "升级你的套餐"
             : firstName
-              ? `Welcome to OpenSEO, ${firstName}!`
-              : "Welcome to OpenSEO!"}
+              ? `欢迎使用 OpenSEO，${firstName}！`
+              : "欢迎使用 OpenSEO！"}
         </h1>
         <p className="text-sm text-base-content/60">
-          SEO on your terms. All your SEO tools in one place at a fair price.
+          按你的方式做 SEO。所有 SEO 工具集中在一处，价格也公道。
         </p>
       </div>
 
       <div className="rounded-lg border border-base-300 p-5 space-y-4">
         <div className="flex items-baseline justify-between gap-4">
-          <span className="font-semibold">Base Plan</span>
+          <span className="font-semibold">基础版</span>
           <span className="text-lg font-semibold tabular-nums">$10/month</span>
         </div>
 
@@ -273,25 +273,25 @@ function SubscribePage() {
           disabled={isAttaching}
           onClick={() => void handleSubscribe()}
         >
-          {isAttaching ? "Redirecting..." : "Subscribe"}
+          {isAttaching ? "跳转中..." : "订阅"}
         </button>
 
         <p className="text-center text-xs text-base-content/50">
           <span
             className="tooltip before:max-w-60 before:whitespace-normal"
-            data-tip={`Not for you yet? Email ${SUPPORT_EMAIL} within 30 days of your charge and we'll refund your subscription.`}
+            data-tip={`如果不适合你？在扣款后 30 天内发送邮件至 ${SUPPORT_EMAIL}，我们将为你退款。`}
           >
             <span className="cursor-help underline decoration-dotted">
-              30-day money-back guarantee
+              30 天退款保障
             </span>
           </span>
-          . Cancel anytime. Powered by Stripe.
+          。随时可取消。由 Stripe 提供支持。
         </p>
       </div>
 
       <div className="text-center space-y-2">
         <p className="text-sm text-base-content/60">
-          Questions? Email {SUPPORT_EMAIL}.
+          有疑问？发送邮件至 {SUPPORT_EMAIL}。
         </p>
         {isUpgradeFlow ? (
           <button
@@ -300,7 +300,7 @@ function SubscribePage() {
             onClick={() => void navigate({ to: "/", replace: true })}
           >
             <ArrowRight className="size-3.5 rotate-180" />
-            Back to app
+            返回应用
           </button>
         ) : null}
       </div>
@@ -320,7 +320,7 @@ function SubscribePageAccountMenu({ email }: { email: string | undefined }) {
           type="button"
           tabIndex={0}
           className="btn btn-ghost btn-circle"
-          aria-label="Open account menu"
+          aria-label="打开账户菜单"
         >
           <User className="h-5 w-5" />
         </button>
@@ -336,7 +336,7 @@ function SubscribePageAccountMenu({ email }: { email: string | undefined }) {
           <li>
             <Link to="/settings" className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
-              Settings
+              设置
             </Link>
           </li>
           <ThemePreferenceMenuItems />
@@ -346,7 +346,7 @@ function SubscribePageAccountMenu({ email }: { email: string | undefined }) {
               className="text-error"
               onClick={handleSignOut}
             >
-              Sign out
+              退出登录
             </button>
           </li>
         </ul>

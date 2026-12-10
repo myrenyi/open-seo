@@ -39,37 +39,36 @@ export function BacklinksOverviewPanels({
           className="btn btn-ghost btn-sm gap-2 px-0 text-base-content/70 hover:bg-transparent"
         >
           <ArrowLeft className="size-4" />
-          Recent searches
+          最近搜索
         </Link>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm text-base-content/65">
         <span className="badge badge-outline">
           {RESEARCH_SCOPE_LABELS[data.scope]}
         </span>
-        <span>Target: {data.displayTarget}</span>
+        <span>目标：{data.displayTarget}</span>
         <span>-</span>
-        <span>Updated {formatRelativeTimestamp(data.fetchedAt)}</span>
+        <span>更新于 {formatRelativeTimestamp(data.fetchedAt)}</span>
         {/* history/live can't exclude subdomains, so say so rather than imply
             the charts match the domain-scoped totals. */}
         {data.scope === "domain" ? (
-          <span>- Trends include subdomains</span>
+          <span>- 趋势图包含子域名</span>
         ) : null}
       </div>
       <OverviewGrid data={data} summaryStats={summaryStats} />
       {data.scope === "exact_url" ? (
         <div className="alert alert-info">
           <span>
-            Showing backlinks for this exact page. Switch the scope to Domain or
-            Subdomains for site-wide results — trend charts need one of those.
+            当前展示的是指向这个具体页面的反向链接。若想查看全站结果，
+            请把范围切换为「域名」或「子域名」—— 趋势图需要这两种范围之一。
           </span>
         </div>
       ) : null}
       {data.scope === "subfolder" ? (
         <div className="alert alert-info">
           <span>
-            Showing backlinks pointing into this subfolder. Counts come from
-            filtered backlink totals; rank, trends, and the referring-domains
-            breakdown need Domain or Subdomains scope.
+            当前展示的是指向该子目录的反向链接。数量来自筛选后的反向链接总数；
+            权重、趋势和引用域名明细需要「域名」或「子域名」范围。
           </span>
         </div>
       ) : null}
@@ -132,14 +131,14 @@ function TrendPanels({ data }: { data: BacklinksOverviewData }) {
   return (
     <>
       <TrendCard
-        title="Backlink growth"
-        description="Backlinks and referring domains over the last year"
+        title="反向链接增长"
+        description="过去一年的反向链接与引用域名变化"
       >
         <BacklinksTrendChart data={data.trends} />
       </TrendCard>
       <TrendCard
-        title="New vs lost"
-        description="Backlink acquisition and attrition"
+        title="新增与丢失"
+        description="反向链接的获得与流失情况"
       >
         <BacklinksNewLostChart data={data.newLostTrends} />
       </TrendCard>

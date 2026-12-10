@@ -48,18 +48,18 @@ const KEYWORD_SCOPE_REASON = "Scopes apply to domain lookups";
 const BRAND_LOOKUP_BULLETS = [
   {
     icon: TrendingUp,
-    title: "Track AI visibility",
-    body: "See estimated counts for ChatGPT and Google AI Overview answers that cite your brand, and watch the trend month over month.",
+    title: "追踪 AI 可见度",
+    body: "查看引用你品牌的 ChatGPT 与 Google AI 概览回答数量预估，并逐月观察趋势。",
   },
   {
     icon: Quote,
-    title: "See the prompts",
-    body: "View sample user questions where LLMs reference your brand or domain.",
+    title: "查看提示词",
+    body: "查看 LLM 提到你品牌或域名的用户提问样本。",
   },
   {
     icon: BarChart3,
-    title: "Map the competition",
-    body: "Spot the pages LLMs cite alongside you so you know who's competing for attention in AI answers.",
+    title: "摸清竞争格局",
+    body: "找出 LLM 与你一起引用的页面，看清谁在 AI 回答中与你争夺注意力。",
   },
 ];
 
@@ -179,14 +179,14 @@ function BrandLookupPageInner({
     if (trimmed.length === 0) {
       setValidationError({
         field: "query",
-        message: "Enter a brand name or domain",
+        message: "请输入品牌名称或域名",
       });
       return;
     }
     if (trimmed.length > BRAND_LOOKUP_MAX_INPUT_LENGTH) {
       setValidationError({
         field: "query",
-        message: `Keep it under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        message: `长度不能超过 ${BRAND_LOOKUP_MAX_INPUT_LENGTH} 个字符`,
       });
       return;
     }
@@ -201,7 +201,7 @@ function BrandLookupPageInner({
     if (tooLong) {
       setValidationError({
         field: "competitors",
-        message: `Keep each competitor under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        message: `每个竞品的长度不能超过 ${BRAND_LOOKUP_MAX_INPUT_LENGTH} 个字符`,
       });
       return;
     }
@@ -213,7 +213,7 @@ function BrandLookupPageInner({
     if (matchesTarget) {
       setValidationError({
         field: "competitors",
-        message: `"${matchesTarget}" matches the brand you're looking up — remove it from competitors`,
+        message: `「${matchesTarget}」与你要查询的品牌相同 —— 请从竞品中移除`,
       });
       return;
     }
@@ -224,7 +224,7 @@ function BrandLookupPageInner({
     ) {
       setValidationError({
         field: "query",
-        message: "Add a path to use Subfolder (e.g. example.com/blog)",
+        message: "请添加路径以使用子目录范围（例如 example.com/blog）",
       });
       return;
     }
@@ -260,16 +260,16 @@ function BrandLookupPageInner({
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">Brand Lookup</h1>
+          <h1 className="text-2xl font-semibold">品牌查询</h1>
           <p className="text-sm text-base-content/70">
-            See how AI search cites any brand name or domain.
+            查看 AI 搜索是如何引用任意品牌或域名的。
           </p>
         </div>
 
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate
-            feature="Brand Lookup"
-            description="See how ChatGPT and Google AI Overview cite any brand or domain — total mentions, sample prompts where it appears, and the pages cited alongside it."
+            feature="品牌查询"
+            description="查看 ChatGPT 与 Google AI 概览如何引用任意品牌或域名 —— 总提及量、出现它的提示词样本，以及与它一起被引用的页面。"
             bullets={BRAND_LOOKUP_BULLETS}
           />
         ) : (
@@ -317,7 +317,7 @@ function BrandLookupPageInner({
                     className="btn btn-ghost btn-sm gap-2 px-0 text-base-content/70 hover:bg-transparent"
                   >
                     <ArrowLeft className="size-4" />
-                    Recent searches
+                    最近搜索
                   </Link>
                 </div>
                 <BrandLookupResults result={resultData} projectId={projectId} />

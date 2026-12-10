@@ -300,7 +300,7 @@ describe("GscService.listSitesForUserWithGrantStatus", () => {
       ],
     });
     expect(consoleError).toHaveBeenCalledWith(
-      "Failed to list Search Console sites for account",
+      "获取账号的 Search Console 站点列表失败",
       "sub-b",
       rateLimit,
     );

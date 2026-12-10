@@ -13,21 +13,20 @@ function DataforseoApiKeyHelpPage() {
         <div className="card bg-base-100 border border-base-300">
           <div className="card-body gap-3">
             <h1 className="text-2xl font-semibold">
-              Set up your DataForSEO API key
+              配置 DataForSEO API 密钥
             </h1>
             <p className="text-sm text-base-content/70">
-              OpenSEO needs the <code>DATAFORSEO_API_KEY</code> secret before
-              keyword, domain, and SEO data workflows can run.
+              在关键词、域名和 SEO 数据流程可用之前，OpenSEO 需要 <code>DATAFORSEO_API_KEY</code> 密钥。
             </p>
           </div>
         </div>
 
         <div className="card bg-base-100 border border-base-300">
           <div className="card-body gap-4">
-            <h2 className="card-title text-base">Steps</h2>
+            <h2 className="card-title text-base">步骤</h2>
             <ol className="list-decimal pl-5 text-sm space-y-3 text-base-content/80">
               <li>
-                Go to{" "}
+                前往{" "}
                 <a
                   className="link link-primary"
                   href={DATAFORSEO_API_ACCESS_URL}
@@ -36,18 +35,16 @@ function DataforseoApiKeyHelpPage() {
                 >
                   DataForSEO API Access
                 </a>{" "}
-                and request API credentials by email.
+                通过邮件申请 API 凭据。
               </li>
               <li>
-                Base64 encode your DataForSEO login and API password in this
-                format:
+                按以下格式对你的 DataForSEO 登录名和 API 密码做 Base64 编码：
                 <pre className="mt-2 p-3 rounded bg-base-200 border border-base-300 overflow-x-auto text-xs">
                   <code>printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64</code>
                 </pre>
               </li>
               <li>
-                Save the output as the <code>DATAFORSEO_API_KEY</code> secret in
-                your environment.
+                把输出保存为环境中的 <code>DATAFORSEO_API_KEY</code> 密钥。
               </li>
             </ol>
           </div>
@@ -56,35 +53,33 @@ function DataforseoApiKeyHelpPage() {
         <div className="card bg-base-100 border border-base-300">
           <div className="card-body gap-2 text-sm text-base-content/75">
             <h2 className="card-title text-base">
-              Cloudflare Workers (Dashboard UI)
+              Cloudflare Workers（控制台界面）
             </h2>
             <ol className="list-decimal pl-5 space-y-2 text-sm text-base-content/80">
               <li>
-                In Cloudflare, go to <code>Compute</code> -&gt;{" "}
-                <code>Workers &amp; Pages</code>
-                and open your OpenSEO Worker.
+                在 Cloudflare 中，进入 <code>Compute</code> -&gt;{" "}
+                <code>Workers &amp; Pages</code>，打开你的 OpenSEO Worker。
               </li>
               <li>
-                Open <code>Settings</code>.
+                打开 <code>Settings</code>。
               </li>
               <li>
-                Go to <code>Variables &amp; Secrets</code> and add a new secret
-                named
-                <code className="mx-1">DATAFORSEO_API_KEY</code>.
+                进入 <code>Variables &amp; Secrets</code>，新增一个名为
+                <code className="mx-1">DATAFORSEO_API_KEY</code> 的密钥。
               </li>
               <li>
-                Paste the base64 value from the terminal command above and save.
+                粘贴上面终端命令输出的 base64 值并保存。
               </li>
             </ol>
 
             <div className="divider my-1" />
 
-            <p>Or set the same secret from your terminal with:</p>
+            <p>也可以在终端中用下面的命令设置同一个密钥：</p>
             <pre className="p-3 rounded bg-base-200 border border-base-300 overflow-x-auto text-xs">
               <code>npx wrangler secret put DATAFORSEO_API_KEY</code>
             </pre>
             <p>
-              Use the base64 value of <code>login:password</code> when prompted.
+              提示时，请输入 <code>login:password</code> 的 base64 值。
             </p>
           </div>
         </div>

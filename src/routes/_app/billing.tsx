@@ -72,11 +72,11 @@ function BillingPage() {
   if (billingRouteState === "error") {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4 py-10 md:p-6 md:py-12">
-        <h1 className="text-xl font-semibold">Billing unavailable</h1>
+        <h1 className="text-xl font-semibold">账单暂不可用</h1>
         <p className="text-sm text-base-content/70">
           {getStandardErrorMessage(
             customerQuery.error,
-            "We couldn't load your billing details right now. Please try again.",
+            "暂时无法加载你的账单信息，请重试。",
           )}
         </p>
         <button
@@ -86,7 +86,7 @@ function BillingPage() {
             void customerQuery.refetch();
           }}
         >
-          Try again
+          重试
         </button>
       </div>
     );
@@ -120,14 +120,14 @@ function BillingPage() {
   if (isPending) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-sm text-base-content/50">Redirecting to Stripe...</p>
+        <p className="text-sm text-base-content/50">正在跳转到 Stripe...</p>
       </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 p-4 py-10 md:p-6 md:py-12">
-      <h1 className="text-xl font-semibold">Billing</h1>
+      <h1 className="text-xl font-semibold">账单</h1>
 
       <div className="grid gap-5 md:grid-cols-2">
         {/* Subscription card */}
@@ -136,56 +136,56 @@ function BillingPage() {
             <div className="text-2xl font-semibold tabular-nums">
               ${totalRemaining.toFixed(2)}{" "}
               <span className="text-sm font-normal text-base-content/50">
-                remaining
+                剩余
               </span>
             </div>
             {!isFreePlan ? (
               <div className="mt-1 flex gap-3 text-xs text-base-content/50">
                 <span className="tabular-nums">
-                  Monthly ${monthlyRemaining.toFixed(2)}
+                  每月额度 ${monthlyRemaining.toFixed(2)}
                 </span>
                 <span>&middot;</span>
                 <span className="tabular-nums">
-                  Top-ups ${topUpRemaining.toFixed(2)}
+                  充值额度 ${topUpRemaining.toFixed(2)}
                 </span>
               </div>
             ) : null}
             {totalRemaining <= 0 ? (
               <p className="mt-2 text-xs text-error">
-                You&rsquo;ve used all your credits.{" "}
+                你的额度已用完。{" "}
                 {isFreePlan
-                  ? "Upgrade your plan to continue."
-                  : "Buy more credits below to continue."}
+                  ? "请升级套餐以继续使用。"
+                  : "请在下方购买更多额度以继续使用。"}
               </p>
             ) : totalRemaining < LOW_CREDITS_THRESHOLD_USD ? (
               <p className="mt-2 text-xs text-amber-600">
-                You&rsquo;re running low on credits.{" "}
+                你的额度即将耗尽。{" "}
                 {isFreePlan
-                  ? "Upgrade to get $10/month."
-                  : "Buy more credits below."}
+                  ? "升级即可获得每月 $10 额度。"
+                  : "请在下方购买更多额度。"}
               </p>
             ) : null}
           </div>
 
           <div className="text-sm">
-            <span className="font-medium">Plan</span>{" "}
+            <span className="font-medium">套餐</span>{" "}
             <span className="text-base-content/50">
-              {isFreePlan ? "Free Plan" : "Base Plan"}
+              {isFreePlan ? "免费版" : "基础版"}
             </span>
           </div>
 
           {isFreePlan ? (
             <div className="space-y-3 border-t border-base-300 pt-3">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-sm font-medium">Base Plan</span>
+                <span className="text-sm font-medium">基础版</span>
                 <span className="text-sm font-medium tabular-nums">
                   $10/month
                 </span>
               </div>
               <ul className="space-y-1.5">
                 {[
-                  "Access to all OpenSEO features",
-                  "Includes $10.00 of Usage Credits each month",
+                  "可使用 OpenSEO 全部功能",
+                  "每月包含 $10.00 使用额度",
                 ].map((item) => (
                   <li
                     key={item}
@@ -204,11 +204,11 @@ function BillingPage() {
                 onClick={() =>
                   void runAction(
                     startUpgradeCheckout,
-                    "We couldn't start the checkout. Please try again.",
+                    "无法发起结算，请重试。",
                   )
                 }
               >
-                Upgrade Plan
+                升级套餐
               </button>
             </div>
           ) : (
@@ -221,11 +221,11 @@ function BillingPage() {
                     customerQuery.openCustomerPortal({
                       returnUrl: window.location.href,
                     }),
-                  "We couldn't open the billing portal. Please try again.",
+                  "无法打开账单管理页面，请重试。",
                 )
               }
             >
-              Manage subscription
+              管理订阅
             </button>
           )}
         </div>
@@ -234,10 +234,9 @@ function BillingPage() {
         {!isFreePlan ? (
           <div className="rounded-lg border border-base-300 bg-base-100 p-4 space-y-3">
             <div>
-              <span className="font-semibold">Buy credits</span>
+              <span className="font-semibold">购买额度</span>
               <p className="mt-1 text-sm text-base-content/60">
-                Top-up credits never expire and are used after your monthly
-                credits.
+                充值额度永不过期，并在每月额度用完后开始扣减。
               </p>
             </div>
 
@@ -257,7 +256,7 @@ function BillingPage() {
               </div>
               {topUpAmount.trim() !== "" && !isValidTopUp ? (
                 <p className="mt-1 text-xs text-error">
-                  Enter between $10–$99.
+                  请输入 $10–$99 之间的金额。
                 </p>
               ) : null}
             </div>
@@ -281,11 +280,11 @@ function BillingPage() {
                         },
                       ],
                     }),
-                  "We couldn't start the checkout. Please try again.",
+                  "无法发起结算，请重试。",
                 )
               }
             >
-              Buy credits
+              购买额度
             </button>
           </div>
         ) : null}
@@ -300,7 +299,7 @@ function BillingPage() {
       {error ? <p className="text-sm text-error">{error}</p> : null}
 
       <p className="text-xs text-base-content/40">
-        Billing is powered by Stripe.
+        账单由 Stripe 提供支持。
       </p>
     </div>
   );

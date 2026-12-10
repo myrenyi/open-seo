@@ -165,7 +165,7 @@ export function CitationTabsCard({
             className={`tab ${queriesActive ? "tab-active" : ""}`}
             onClick={() => setActiveTab("queries")}
           >
-            Queries
+            查询
           </button>
           <button
             type="button"
@@ -174,7 +174,7 @@ export function CitationTabsCard({
             className={`tab ${pagesActive ? "tab-active" : ""}`}
             onClick={() => setActiveTab("pages")}
           >
-            Cited sources
+            引用来源
           </button>
         </div>
 
@@ -185,7 +185,7 @@ export function CitationTabsCard({
             className={`btn btn-ghost btn-sm gap-1.5 ${canExport ? "" : "btn-disabled"}`}
           >
             <Download className="size-3.5" />
-            Export
+            导出
             <ChevronDown className="size-3.5" />
           </div>
           <ul
@@ -199,7 +199,7 @@ export function CitationTabsCard({
                 disabled={!canExport}
               >
                 <Sheet className="size-4" />
-                Google Sheets
+                Google 表格
               </button>
             </li>
             <li>
@@ -221,10 +221,10 @@ export function CitationTabsCard({
           type="button"
           className={`btn btn-ghost btn-sm gap-1.5 ${filters.showFilters ? "btn-active" : ""}`}
           onClick={() => filters.setShowFilters((current) => !current)}
-          title="Toggle table filters"
+          title="切换表格筛选面板"
         >
           <SlidersHorizontal className="size-3.5" />
-          Filters
+          筛选
           {currentFilterCount > 0 ? (
             <span className="badge badge-xs badge-primary border-0 text-primary-content">
               {currentFilterCount}
@@ -237,12 +237,11 @@ export function CitationTabsCard({
         <span>
           {activeTab === "pages" ? (
             <>
-              {isUrlScoped ? "Cited pages within " : "Pages cited alongside "}
+              {isUrlScoped ? "被引用的页面（范围：" : "与之一同被引用的页面："}
               <strong className="text-base-content/80">
                 {result.resolvedTarget}
               </strong>
-              {isUrlScoped ? "." : " in AI answers."} Prompt examples come from
-              the fetched sample.
+              {isUrlScoped ? "）" : "（出现在 AI 回答中）"} 提示词示例来自采样数据。
             </>
           ) : (
             <>
@@ -277,7 +276,7 @@ export function CitationTabsCard({
           // citations exist for that section.
           emptyMessage={
             isUrlScoped
-              ? `None of this domain's top cited pages fall under ${result.resolvedTarget}. Broaden the scope to see domain-level citations.`
+              ? `${result.resolvedTarget} 的热门引用页面中没有符合条件的内容。扩大范围可查看域名级引用。`
               : undefined
           }
         />

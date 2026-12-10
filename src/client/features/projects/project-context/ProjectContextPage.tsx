@@ -25,21 +25,21 @@ import {
 } from "./shared";
 
 const SECTION_HINTS: Record<ProjectContextSectionKey, string> = {
-  business_overview: "What you sell, who buys it, and where.",
-  current_goal: "What you're pushing for right now, and by when.",
-  positioning: "Why someone picks you over the alternatives.",
-  writing_preferences: "Voice, words to avoid, topics that are off-limits.",
+  business_overview: "你卖什么、谁在买、在哪些市场。",
+  current_goal: "你当前在推动什么，以及目标时间。",
+  positioning: "用户为什么会选你而不是竞品。",
+  writing_preferences: "语气、禁用词、不要碰的话题。",
 };
 
 const SECTION_PLACEHOLDERS: Record<ProjectContextSectionKey, string> = {
   business_overview:
-    "e.g. Booking software for independent restaurants in the US and Canada. Buyers are owner-operators, not marketers.",
+    "例如：面向美国与加拿大独立餐厅的预订软件。客户是餐厅老板，而不是营销人员。",
   current_goal:
-    "e.g. Double organic signups by Q4. Comparison pages are the current bet.",
+    "例如：Q4 前把自然搜索注册量翻倍。当前主攻对比页面。",
   positioning:
-    "e.g. The only booking tool that sets up in an afternoon. Cheaper than the incumbents, simpler than the DIY stack.",
+    "例如：唯一能在一个下午完成搭建的预订工具。比现有厂商便宜，也比自建方案简单。",
   writing_preferences:
-    "e.g. Plain and direct, no hype. Never say 'seamless' or 'game-changing'. Don't write about competitor pricing.",
+    "例如：平实直接，不要夸张。永远不要用「无缝」「颠覆性」这类词。不写竞品定价。",
 };
 
 export function ProjectContextPage({ projectId }: { projectId: string }) {
@@ -65,7 +65,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
         <span className="text-sm">
           {getStandardErrorMessage(
             contextQuery.error,
-            "Failed to load project context",
+            "项目上下文加载失败",
           )}
         </span>
       </div>
@@ -79,9 +79,8 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
     // draft, open form, or edit state can carry over to another project.
     <div key={projectId} className="space-y-8">
       <p className="text-sm text-base-content/70">
-        What SAM, Claude Code, and any connected MCP client know about this
-        project. They read it before they work and write back what they learn,
-        so correct anything that looks wrong.
+        这是 SAM、Claude Code 以及任何已连接的 MCP 客户端关于本项目的认知。
+        它们开工前会先读这里，学到新东西后再写回来 —— 发现不对的地方请直接修正。
       </p>
 
       <ProseSections
@@ -162,8 +161,8 @@ function ProseSections({
     <form onSubmit={handleSubmit} className="space-y-5">
       {missingSections.length === PROJECT_CONTEXT_SECTION_KEYS.length ? (
         <EmptyState>
-          Nothing written down yet. Fill in what you can — or ask SAM to draft
-          it from your site and confirm what it got right.
+          还没有填写任何内容。能写多少写多少 —— 或者让 SAM 根据你的网站起草一份，
+          再确认它写对了什么。
         </EmptyState>
       ) : null}
 
@@ -181,7 +180,7 @@ function ProseSections({
               {section ? (
                 <Provenance by={section.updatedBy} at={section.updatedAt} />
               ) : (
-                <span className="text-xs text-base-content/40">Empty</span>
+                <span className="text-xs text-base-content/40">未填写</span>
               )}
             </div>
             <p className="text-xs text-base-content/50">{SECTION_HINTS[key]}</p>
@@ -216,7 +215,7 @@ function ProseSections({
           className="btn btn-primary btn-sm"
           disabled={update.isPending || changed.length === 0}
         >
-          Save changes
+          保存修改
         </button>
       </div>
     </form>
@@ -236,14 +235,13 @@ function CustomSections({
   return (
     <section className="space-y-3">
       <SectionHeader
-        title="Custom sections"
-        hint="Anything an agent wrote down that didn't fit the sections above."
+        title="自定义区块"
+        hint="智能体记录下来、但不属于上述分类的任何内容。"
       />
 
       {customSections.length === 0 ? (
         <EmptyState>
-          Nothing here yet. Agents add a section when they learn something
-          important that has nowhere else to live.
+          这里还是空的。当智能体学到重要但无处安放的信息时，会新增一个区块。
         </EmptyState>
       ) : (
         <div className="space-y-3">
@@ -333,7 +331,7 @@ function CustomSectionForm({
         placeholder={custom.slug}
         maxLength={120}
         className="input input-bordered input-sm w-full"
-        aria-label="Section title"
+        aria-label="区块标题"
       />
       <textarea
         value={content}
@@ -341,7 +339,7 @@ function CustomSectionForm({
         rows={5}
         maxLength={PROSE_MAX_CHARS}
         className="textarea textarea-bordered w-full text-sm"
-        aria-label="Section content"
+        aria-label="区块内容"
       />
       <FormActions
         pending={pending}
@@ -364,13 +362,13 @@ function ResearchLog({
   return (
     <section className="space-y-3">
       <SectionHeader
-        title="Research log"
-        hint="What's already been looked up, so nobody buys the same data twice."
+        title="研究日志"
+        hint="记录已经查过的内容，避免为同一份数据重复付费。"
       />
 
       {researchLog.length === 0 ? (
         <EmptyState>
-          Nothing logged yet. Agents record paid research here as they run it.
+          还没有记录。智能体在执行付费研究时，会把结果记在这里。
         </EmptyState>
       ) : (
         <ul className={listClass}>

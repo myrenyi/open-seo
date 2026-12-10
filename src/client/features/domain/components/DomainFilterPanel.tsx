@@ -148,15 +148,15 @@ export function DomainFilterPanel<TValues extends FilterValues>({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Refine table results</p>
+          <p className="text-sm font-semibold">优化表格结果</p>
           {activeFilterCount > 0 ? (
             <span className="badge badge-xs badge-primary border-0 text-primary-content">
-              {activeFilterCount} active
+              {activeFilterCount} 个已启用
             </span>
           ) : null}
           {meta.dirtyCount > 0 ? (
             <span className="badge badge-xs badge-warning border-0">
-              {meta.dirtyCount} unapplied
+              {meta.dirtyCount} 个未应用
             </span>
           ) : null}
         </div>
@@ -167,7 +167,7 @@ export function DomainFilterPanel<TValues extends FilterValues>({
           disabled={activeFilterCount === 0 && !meta.isDirty}
         >
           <RotateCcw className="size-3" />
-          Clear all
+          清除全部
         </button>
       </div>
 
@@ -189,13 +189,13 @@ export function DomainFilterPanel<TValues extends FilterValues>({
             <FilterNumberInput
               value={draftFilters[field.minKey]}
               onChange={(value) => handleValueChange(field.minKey, value)}
-              placeholder="Min"
+              placeholder="最小"
               step={field.step}
             />
             <FilterNumberInput
               value={draftFilters[field.maxKey]}
               onChange={(value) => handleValueChange(field.maxKey, value)}
-              placeholder="Max"
+              placeholder="最大"
               step={field.step}
             />
           </FilterRangeGroup>
@@ -208,14 +208,14 @@ export function DomainFilterPanel<TValues extends FilterValues>({
         <div className="alert alert-warning py-2 text-xs">
           <AlertTriangle className="size-4 shrink-0" />
           <span>
-            Too many filter conditions ({meta.conditionCount} of {maxConditions}{" "}
-            max). Remove some terms or ranges before applying.
+            筛选条件过多（{meta.conditionCount} 个 / 最多 {maxConditions} 个）。
+            请移除部分词或范围后再应用。
           </span>
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-2 pt-1">
         <span className="text-xs text-base-content/50 tabular-nums">
-          {meta.conditionCount} / {maxConditions} conditions
+          {meta.conditionCount} / {maxConditions} 个条件
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -224,7 +224,7 @@ export function DomainFilterPanel<TValues extends FilterValues>({
             onClick={cancelFilterEdits}
             disabled={!meta.isDirty}
           >
-            Cancel
+            取消
           </button>
           <button
             type="button"
@@ -233,11 +233,11 @@ export function DomainFilterPanel<TValues extends FilterValues>({
             disabled={!meta.isDirty || meta.overLimit}
             title={
               meta.overLimit
-                ? `This scope leaves room for at most ${maxConditions} filter conditions per request`
+                ? `当前范围每次请求最多支持 ${maxConditions} 个筛选条件`
                 : undefined
             }
           >
-            Apply filters
+            应用筛选
             {meta.isDirty ? (
               <span className="badge badge-xs ml-1 border-0 bg-primary-content/20">
                 {meta.dirtyCount}

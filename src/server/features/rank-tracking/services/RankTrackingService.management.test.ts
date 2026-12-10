@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   isHostedServerAuthMode: vi.fn(),
   customerHasPaidPlan: vi.fn(),
   beginRankCheckRun: vi.fn(),
+  getActiveRunForConfig: vi.fn(),
+  failRunIfActive: vi.fn(),
   createDataforseoClient: vi.fn(),
   fetchKeywordMetricsForList: vi.fn(),
 }));
@@ -28,6 +30,7 @@ vi.mock("@/server/billing/subscription", () => ({
 vi.mock("@/server/features/rank-tracking/services/rankCheckRunGuards", () => ({
   beginRankCheckRun: mocks.beginRankCheckRun,
   reconcileActiveRankCheckRun: vi.fn(),
+  failRunIfActive: mocks.failRunIfActive,
 }));
 vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: mocks.createDataforseoClient,
@@ -60,6 +63,10 @@ describe("RankTrackingService management invariants", () => {
       { id: "kw_1", keyword: "seo" },
       { id: "kw_2", keyword: "audit" },
     ]);
+    // No stale run is blocking the config by default.
+    mocks.getActiveRunForConfig.mockResolvedValue(null);
+    // Nothing is evicted unless a plural duplicate is found.
+    mocks.removeKeywordsFromConfig.mockResolvedValue([]);
   });
 
   it("reports only keyword rows actually inserted", async () => {
@@ -81,6 +88,48 @@ describe("RankTrackingService management invariants", () => {
       expect.objectContaining({ keyword: "seo" }),
       expect.objectContaining({ keyword: "technical seo" }),
     ]);
+  });
+
+  it("skips a plural whose singular is already tracked", async () => {
+    mocks.getKeywordsForConfig.mockResolvedValue([
+      { id: "kw_1", keyword: "electric crane" },
+    ]);
+    mocks.addKeywordsToConfig.mockImplementation(
+      async (rows: Array<{ id: string }>) => rows.map((row) => row.id),
+    );
+
+    const result = await RankTrackingService.addKeywords(
+      "config_1",
+      "project_1",
+      ["electric cranes"],
+      { kind: "direct_user_action" },
+    );
+
+    expect(result).toMatchObject({ added: 0, skipped: 1 });
+    expect(mocks.addKeywordsToConfig).not.toHaveBeenCalled();
+  });
+
+  it("evicts a tracked plural when the singular is imported", async () => {
+    mocks.getKeywordsForConfig.mockResolvedValue([
+      { id: "kw_1", keyword: "electric cranes" },
+    ]);
+    mocks.removeKeywordsFromConfig.mockResolvedValue(["kw_1"]);
+    mocks.addKeywordsToConfig.mockImplementation(
+      async (rows: Array<{ id: string }>) => rows.map((row) => row.id),
+    );
+
+    const result = await RankTrackingService.addKeywords(
+      "config_1",
+      "project_1",
+      ["electric crane"],
+      { kind: "direct_user_action" },
+    );
+
+    expect(result).toMatchObject({ added: 1, removed: 1 });
+    expect(mocks.removeKeywordsFromConfig).toHaveBeenCalledWith(
+      ["kw_1"],
+      "config_1",
+    );
   });
 
   it("requires an approved estimate before increasing scheduled spend", async () => {

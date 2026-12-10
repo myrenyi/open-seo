@@ -6,6 +6,7 @@ import {
 } from "@/serverFunctions/middleware";
 import {
   archiveProjectSchema,
+  deleteProjectSchema,
   createProjectSchema,
   restoreProjectSchema,
   setProjectDomainSchema,
@@ -13,6 +14,7 @@ import {
   updateProjectSchema,
 } from "@/types/schemas/projects";
 import { z } from "zod";
+import { AppError } from "@/server/lib/errors";
 
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 
@@ -57,6 +59,17 @@ export const archiveProject = createServerFn({ method: "POST" })
     ProjectService.archiveProject(context.organizationId, data),
   );
 
+export const deleteProject = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(deleteProjectSchema)
+  .handler(async ({ data, context }) => {
+    const targetId = data.projectId ?? data.archivedProjectId;
+    if (!targetId) {
+      throw new AppError("VALIDATION_ERROR", "缺少项目 ID");
+    }
+    await ProjectService.deleteProject(context.organizationId, targetId);
+    return { deleted: true as const };
+  });
 export const getArchivedProjects = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) =>

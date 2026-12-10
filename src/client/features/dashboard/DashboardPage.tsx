@@ -33,24 +33,24 @@ const HERO_COPY: Record<
   { title: string; body: string; cta: string }
 > = {
   domain: {
-    title: "What site are you working on?",
-    body: "Set your project's domain and every card on this page starts working for it — backlinks and audits.",
-    cta: "Save",
+    title: "您正在优化哪个网站？",
+    body: "设置项目域名后，本页所有卡片都会围绕它工作——包括反向链接和站点审计。",
+    cta: "保存",
   },
   mcp: {
-    title: "Connect your AI agent",
-    body: "OpenSEO is built to be used from agents like Claude. Connect once, then ask it to use OpenSEO to help build your SEO strategy.",
-    cta: "Show me how",
+    title: "连接您的 AI 助手",
+    body: "OpenSEO 专为 Claude 等 AI 助手设计。连接一次后，即可让 AI 使用 OpenSEO 帮您制定 SEO 策略。",
+    cta: "查看教程",
   },
   gsc: {
-    title: "Connect Search Console",
-    body: "Your real queries and clicks, straight from Google.",
-    cta: "Connect",
+    title: "连接 Search Console",
+    body: "直接从 Google 获取真实的搜索词和点击数据。",
+    cta: "立即连接",
   },
   competitor: {
-    title: "Size up a competitor",
-    body: "Paste a competitor's domain to see what they rank for and who links to them.",
-    cta: "Open domain lookup",
+    title: "分析竞争对手",
+    body: "输入竞争对手域名，查看他们的排名关键词和外链来源。",
+    cta: "打开域名查询",
   },
 };
 
@@ -102,7 +102,7 @@ function OnboardingChecklist({
     },
     onError: (error) =>
       toast.error(
-        getStandardErrorMessage(error, "Couldn't save the domain. Try again."),
+        getStandardErrorMessage(error, "域名保存失败，请重试。"),
       ),
   });
 
@@ -141,7 +141,7 @@ function OnboardingChecklist({
     <div className="rounded-xl border border-primary/25 bg-primary/5 shadow-sm">
       <div className="flex items-center justify-between gap-4 px-5 pt-4">
         <p className="text-xs font-medium uppercase tracking-wide text-primary">
-          Onboarding checklist
+          上手清单
         </p>
         <div className="flex items-center gap-1">
           <button
@@ -149,7 +149,7 @@ function OnboardingChecklist({
             className={`btn btn-ghost btn-xs btn-square ${
               index === 0 ? "invisible" : ""
             }`}
-            aria-label="Previous step"
+            aria-label="上一步"
             disabled={index === 0}
             onClick={() => page(-1)}
           >
@@ -163,7 +163,7 @@ function OnboardingChecklist({
             className={`btn btn-ghost btn-xs btn-square ${
               index === STEP_ORDER.length - 1 ? "invisible" : ""
             }`}
-            aria-label="Next step"
+            aria-label="下一步"
             disabled={index === STEP_ORDER.length - 1}
             onClick={() => page(1)}
           >
@@ -182,7 +182,7 @@ function OnboardingChecklist({
           {done ? (
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success">
               <Check className="size-4" />
-              Done
+              已完成
             </span>
           ) : step === "domain" ? (
             <form
@@ -198,7 +198,7 @@ function OnboardingChecklist({
                 placeholder="acme.com"
                 value={domainInput}
                 onChange={(event) => setDomainInput(event.target.value)}
-                aria-label="Your site's domain"
+                aria-label="你的网站域名"
               />
               <button
                 type="submit"
@@ -304,7 +304,7 @@ export function DashboardPage({ projectId }: { projectId: string }) {
   return (
     <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-5">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <h1 className="text-2xl font-semibold">仪表盘</h1>
 
         <WorkspaceMergeBanner />
 

@@ -49,7 +49,7 @@ export async function getOrCreateOrganizationCustomer(
   });
 
   if (!customer.id) {
-    throw new AppError("INTERNAL_ERROR", "Failed to resolve billing customer");
+    throw new AppError("INTERNAL_ERROR", "解析账单客户失败");
   }
 
   try {

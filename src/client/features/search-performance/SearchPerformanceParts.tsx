@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, Loader2, Save } from "lucide-react";
+import { Copy, Loader2, Save, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
   AppDataTable,
@@ -45,7 +45,7 @@ function strikingExportTable(report: Report): ExportTable {
   const stamp = `${report.range.startDate}-to-${report.range.endDate}`;
   return {
     filename: `search-performance-striking-distance-${stamp}.csv`,
-    headers: ["Query", "Page", "Impressions", "Clicks", "Position"],
+    headers: ["查询", "页面", "展示量", "点击量", "平均排名"],
     rows: report.strikingDistance.map((row) => [
       row.query,
       row.page,
@@ -65,11 +65,11 @@ function dimensionExportTable(
   return {
     filename: `search-performance-${isPage ? "pages" : "queries"}-${stamp}.csv`,
     headers: [
-      isPage ? "Page" : "Query",
-      "Clicks",
-      "Impressions",
-      "CTR",
-      "Position",
+      isPage ? "页面" : "查询",
+      "点击量",
+      "展示量",
+      "点击率",
+      "平均排名",
     ],
     rows: rows.map((row) => [
       row.key,
@@ -156,29 +156,29 @@ function positionDelta(current: number, previous: number): Delta {
 
 export function TotalsCards({ report }: { report: Report }) {
   const { totals, prevTotals, range } = report;
-  const deltaTitle = `vs ${range.prevStartDate} to ${range.prevEndDate}`;
+  const deltaTitle = `对比 ${range.prevStartDate} 至 ${range.prevEndDate}`;
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <TotalCard
-        label="Clicks"
+        label="点击量"
         value={formatCount(totals.clicks)}
         delta={percentDelta(totals.clicks, prevTotals.clicks)}
         deltaTitle={deltaTitle}
       />
       <TotalCard
-        label="Impressions"
+        label="展示量"
         value={formatCount(totals.impressions)}
         delta={percentDelta(totals.impressions, prevTotals.impressions)}
         deltaTitle={deltaTitle}
       />
       <TotalCard
-        label="CTR"
+        label="点击率"
         value={formatCtr(totals.ctr)}
         delta={percentDelta(totals.ctr, prevTotals.ctr)}
         deltaTitle={deltaTitle}
       />
       <TotalCard
-        label="Avg position"
+        label="平均排名"
         value={formatPosition(totals.position)}
         delta={positionDelta(totals.position, prevTotals.position)}
         deltaTitle={deltaTitle}
@@ -221,37 +221,139 @@ function TotalCard({
 export function DimensionTable({
   rows,
   keyLabel,
+  projectId,
+  selectable = false,
+  defaultSortId = "impressions",
 }: {
   rows: SearchPerformanceTableRow[];
   keyLabel: string;
+  /** Enables row selection + bulk save. Only the queries tab qualifies: a
+   *  page key is a URL, not a search query. */
+  projectId?: string;
+  selectable?: boolean;
+  /** "impressions" surfaces the hottest queries first; "clicks" surfaces the
+   *  ones that already convert. */
+  defaultSortId?: "clicks" | "impressions";
 }) {
-  const columns = useMemo(() => buildDimensionColumns(keyLabel), [keyLabel]);
+  const queryClient = useQueryClient();
+  const anchorRef = useSelectionAnchor();
+  const [rowSelection, setRowSelection] = useState({});
+  const columns = useMemo(
+    () => buildDimensionColumns(keyLabel, selectable ? anchorRef : undefined),
+    [keyLabel, selectable, anchorRef],
+  );
   const table = useAppTable({
     data: rows,
     columns,
     withSorting: true,
-    initialState: { sorting: [{ id: "clicks", desc: true }] },
+    initialState: { sorting: [{ id: defaultSortId, desc: true }] },
+    enableRowSelection: selectable,
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
+    getRowId: (row) => row.key,
   });
-  return (
-    <AppDataTable
-      table={table}
-      className="table table-zebra table-sm"
-      wrapperClassName="overflow-x-auto"
-      empty={
-        <p className="p-6 text-sm text-base-content/60">
-          No data for this period yet. Search Console data trails by a few days.
-        </p>
+
+  const selectedKeys = useMemo(
+    () => [
+      ...new Set(
+        table.getSelectedRowModel().rows.map((row) => row.original.key),
+      ),
+    ],
+    // The selected row model is derived state; re-derive on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [table.getSelectedRowModel().rows],
+  );
+
+  const save = useMutation({
+    mutationFn: (keywords: string[]) =>
+      saveKeywords({ data: { projectId: projectId ?? "", keywords } }),
+    onSuccess: (_result, keywords) => {
+      captureClientEvent("keyword:save", {
+        source_feature: "search_performance",
+        keyword_count: keywords.length,
+      });
+      if (projectId) {
+        void queryClient.invalidateQueries({
+          queryKey: ["savedKeywords", projectId],
+        });
       }
-    />
+      toast.success(`已保存 ${keywords.length} 个关键词`);
+      setRowSelection({});
+    },
+    onError: (error) => {
+      toast.error(getStandardErrorMessage(error, "关键词保存失败"));
+    },
+  });
+
+  const copyKeywords = async () => {
+    try {
+      // GSC query strings are untrusted; sanitize against spreadsheet formula
+      // injection before they reach the clipboard.
+      const text = selectedKeys
+        .map((key) => normalizeExportValue(key))
+        .join("\n");
+      await navigator.clipboard.writeText(text);
+      toast.success(`已复制 ${selectedKeys.length} 个关键词`);
+    } catch {
+      toast.error("复制到剪贴板失败");
+    }
+  };
+
+  return (
+    <>
+      <AppDataTable
+        table={table}
+        className="table table-zebra table-sm"
+        wrapperClassName="overflow-x-auto"
+        empty={
+          <p className="p-6 text-sm text-base-content/60">
+            本周期暂无数据。Search Console 的数据通常会延迟几天。
+          </p>
+        }
+      />
+
+      {selectable && selectedKeys.length > 0 && (
+        <TableBulkActionBar
+          selectedCount={selectedKeys.length}
+          selectedLabel="查询"
+          onClear={() => setRowSelection({})}
+          actions={
+            <div className="flex items-center gap-1 px-1.5">
+              <TableBulkActionButton
+                icon={<Copy className="size-3.5" />}
+                onClick={() => void copyKeywords()}
+              >
+                复制关键词
+              </TableBulkActionButton>
+              <TableBulkActionButton
+                icon={
+                  save.isPending ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Save className="size-3.5" />
+                  )
+                }
+                onClick={() => save.mutate(selectedKeys)}
+                disabled={save.isPending}
+              >
+                存为关键词
+              </TableBulkActionButton>
+            </div>
+          }
+        />
+      )}
+    </>
   );
 }
 
 export function StrikingDistanceTable({
   projectId,
   rows,
+  onViewAllQueries,
 }: {
   projectId: string;
   rows: Report["strikingDistance"];
+  onViewAllQueries?: () => void;
 }) {
   const queryClient = useQueryClient();
   const anchorRef = useSelectionAnchor();
@@ -288,11 +390,9 @@ export function StrikingDistanceTable({
         .map((query) => normalizeExportValue(query))
         .join("\n");
       await navigator.clipboard.writeText(text);
-      toast.success(
-        `Copied ${selectedQueries.length} ${selectedQueries.length === 1 ? "keyword" : "keywords"}`,
-      );
+      toast.success(`已复制 ${selectedQueries.length} 个关键词`);
     } catch {
-      toast.error("Couldn't copy to clipboard");
+      toast.error("复制到剪贴板失败");
     }
   };
 
@@ -307,23 +407,35 @@ export function StrikingDistanceTable({
       void queryClient.invalidateQueries({
         queryKey: ["savedKeywords", projectId],
       });
-      toast.success(
-        `Saved ${keywords.length} ${keywords.length === 1 ? "keyword" : "keywords"}`,
-      );
+      toast.success(`已保存 ${keywords.length} 个关键词`);
       setRowSelection({});
     },
     onError: (error) => {
-      toast.error(getStandardErrorMessage(error, "Could not save keywords"));
+      toast.error(getStandardErrorMessage(error, "关键词保存失败"));
     },
   });
 
   if (rows.length === 0) {
     return (
-      <p className="p-6 text-sm text-base-content/60">
-        No striking-distance queries in this period. These are queries ranking
-        at positions 5 to 20, where an improvement is most likely to move
-        traffic.
-      </p>
+      <div className="space-y-3 p-6">
+        <p className="text-sm text-base-content/60">
+          本周期内没有接近首页的查询。此类查询排名在第 5 至 20 位，最容易通过
+          优化带来流量提升。
+        </p>
+        <p className="text-sm text-base-content/60">
+          你的查询词排名普遍在 20 名以外，建议到「热门查询」查看全部 GSC
+          查询词，并把有展示量的词加入排名追踪。
+        </p>
+        {onViewAllQueries && (
+          <button
+            className="btn btn-primary btn-sm gap-1"
+            onClick={onViewAllQueries}
+          >
+            <Search className="size-3.5" />
+            查看全部热门查询
+          </button>
+        )}
+      </div>
     );
   }
 
@@ -331,8 +443,8 @@ export function StrikingDistanceTable({
     <>
       <div className="p-4">
         <p className="mb-3 text-sm text-base-content/60">
-          Queries ranking at positions 5 to 20, sorted by impressions. Improve
-          the listed page to move them into the top results.
+          排名在第 5 至 20 位的查询，按展示量排序。优化所列页面即可推动其
+          进入首页结果。
         </p>
         <AppDataTable
           table={table}
@@ -352,7 +464,7 @@ export function StrikingDistanceTable({
       />
       <TableBulkActionBar
         selectedCount={selectedQueries.length}
-        selectedLabel={selectedQueries.length === 1 ? "query" : "queries"}
+        selectedLabel="查询"
         onClear={() => setRowSelection({})}
         actions={
           <div className="flex items-center gap-1 px-1.5">
@@ -360,7 +472,7 @@ export function StrikingDistanceTable({
               icon={<Copy className="size-3.5" />}
               onClick={() => void copyKeywords()}
             >
-              Copy keywords
+              复制关键词
             </TableBulkActionButton>
             <TableBulkActionButton
               icon={
@@ -373,7 +485,7 @@ export function StrikingDistanceTable({
               onClick={() => save.mutate(selectedQueries)}
               disabled={save.isPending}
             >
-              Save as keywords
+              存为关键词
             </TableBulkActionButton>
           </div>
         }

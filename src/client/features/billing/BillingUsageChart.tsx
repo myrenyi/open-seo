@@ -49,7 +49,7 @@ export function BillingUsageChart() {
   return (
     <div className="rounded-lg border border-base-300 bg-base-100 p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="font-semibold">Usage</span>
+        <span className="font-semibold">用量</span>
         <span className="text-xs text-base-content/50">Last 30 days</span>
       </div>
 
@@ -61,7 +61,7 @@ export function BillingUsageChart() {
         {eventsQuery.isLoading ? null : chartData.length === 0 ? (
           <div className="flex h-full items-center justify-center">
             <span className="text-sm text-base-content/40">
-              No usage recorded yet
+              暂无用量记录
             </span>
           </div>
         ) : chartWidth > 0 ? (

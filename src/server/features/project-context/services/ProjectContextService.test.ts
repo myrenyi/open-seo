@@ -322,8 +322,8 @@ describe("project context service", () => {
       researchLog: [],
     });
 
-    expect(markdown).toContain("## Business overview\n\nWe sell paint.");
-    expect(markdown).toContain("## Current goal\n\n_Empty_");
+    expect(markdown).toContain("## 业务概览\n\nWe sell paint.");
+    expect(markdown).toContain("## 当前目标\n\n_Empty_");
     expect(markdown).toContain(
       "Missing sections: current_goal, positioning, writing_preferences",
     );

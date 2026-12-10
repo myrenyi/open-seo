@@ -234,7 +234,7 @@ describe("project service", () => {
           projectId: "project_acme",
           domain: "not a domain",
         }),
-      ).rejects.toThrow("Enter a valid domain");
+      ).rejects.toThrow("请输入有效域名");
       expect(mocks.updateProjectDomain).not.toHaveBeenCalled();
     });
   });
@@ -249,7 +249,7 @@ describe("project service", () => {
           name: "Acme",
           domain: "999.999.999.999",
         }),
-      ).rejects.toThrow("Enter a valid domain");
+      ).rejects.toThrow("请输入有效域名");
       expect(mocks.updateProject).not.toHaveBeenCalled();
     });
   });

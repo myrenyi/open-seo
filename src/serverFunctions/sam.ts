@@ -34,7 +34,7 @@ export const createSamSession = createServerFn({ method: "POST" })
       userId: context.userId,
     });
     if (!session) {
-      throw new AppError("INTERNAL_ERROR", "Failed to create chat session");
+      throw new AppError("INTERNAL_ERROR", "创建会话失败");
     }
     return { id: session.id };
   });

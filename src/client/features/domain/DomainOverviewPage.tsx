@@ -359,7 +359,7 @@ function useDomainOverviewState({
         ? createFormValidationErrors({
             form: getStandardErrorMessage(
               overviewQuery.error,
-              "Lookup failed.",
+              "查询失败。",
             ),
           })
         : undefined,
@@ -386,7 +386,7 @@ function useDomainOverviewState({
       locationCode: routeState.locationCode,
     });
     if (!overview.hasData) {
-      toast.info("Not enough data for this domain");
+      toast.info("该域名暂无足够的数据");
     }
   }, [
     addSearch,
@@ -523,7 +523,7 @@ export function DomainOverviewPage({
   // hostname plus subdomains, so anything narrower needs a label.
   const overviewMetricsHint =
     state.overview && state.overview.scope !== "subdomains"
-      ? "Whole domain incl. subdomains"
+      ? "含子域名的完整域名"
       : undefined;
 
   const tabControls = routeState.domain ? (
@@ -538,7 +538,7 @@ export function DomainOverviewPage({
           }}
         >
           <ArrowLeft className="size-4" />
-          Recent searches
+          最近搜索
         </button>
       </div>
       <SearchTabStrip
@@ -556,10 +556,9 @@ export function DomainOverviewPage({
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">Domain Overview</h1>
+          <h1 className="text-2xl font-semibold">域名概览</h1>
           <p className="text-sm text-base-content/70">
-            Analyze any domain&apos;s SEO profile: traffic, keywords, and
-            backlinks.
+            分析任意域名的 SEO 概况：流量、关键词与反向链接。
           </p>
         </div>
 
@@ -604,7 +603,7 @@ export function DomainOverviewPage({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <StatCard
-                label="Estimated Organic Traffic"
+                label="预计自然流量"
                 value={formatMetric(
                   state.overview.organicTraffic,
                   state.overview.hasData,
@@ -612,7 +611,7 @@ export function DomainOverviewPage({
                 hint={overviewMetricsHint}
               />
               <StatCard
-                label="Organic Keywords"
+                label="自然关键词"
                 value={formatMetric(
                   state.overview.organicKeywords,
                   state.overview.hasData,
@@ -624,8 +623,7 @@ export function DomainOverviewPage({
             {!state.overview.hasData ? (
               <div className="alert alert-info">
                 <span>
-                  Not enough data for this scope yet. Try another domain or a
-                  broader scope.
+                  当前范围暂无足够的数据。请尝试其他域名或更宽泛的范围。
                 </span>
               </div>
             ) : null}
@@ -640,7 +638,7 @@ export function DomainOverviewPage({
                     className={`tab ${routeState.tab === "keywords" ? "tab-active" : ""}`}
                     onClick={() => state.handleTabChange("keywords")}
                   >
-                    Top Keywords
+                    热门关键词
                   </button>
                   <button
                     type="button"
@@ -649,7 +647,7 @@ export function DomainOverviewPage({
                     className={`tab ${routeState.tab === "pages" ? "tab-active" : ""}`}
                     onClick={() => state.handleTabChange("pages")}
                   >
-                    Top Pages
+                    热门页面
                   </button>
                 </div>
               </div>

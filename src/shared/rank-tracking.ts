@@ -25,16 +25,22 @@ const QUEUED_EXTRA_PAGE_COST_USD = 0.00045;
  * How a rank check reaches DataForSEO: "live" is the instant endpoint used for
  * manual checks; "queued" is the cheaper task queue used for scheduled checks.
  */
-type RankCheckMethod = "live" | "queued";
+export type RankCheckMethod = "live" | "queued";
 
-/** How many keywords are checked per batch */
-export const KEYWORDS_PER_BATCH = 10;
+/** How many keywords are checked per batch. Larger batches overlap more
+ *  SERP requests, so a big check finishes in far fewer sequential rounds —
+ *  a 300-keyword check took ~29 minutes at 10/batch. */
+export const KEYWORDS_PER_BATCH = 20;
 
-/** Approximate seconds per batch */
-export const SECONDS_PER_BATCH = 6;
+/** Approximate seconds per batch. A live SERP batch waits on the provider, so
+ *  this is much higher than the raw request time — measured at 30-60s. */
+export const SECONDS_PER_BATCH = 40;
 
 /** Soft application limit for keywords per rank tracking config */
-export const MAX_KEYWORDS_PER_CONFIG = 1000;
+export const MAX_KEYWORDS_PER_CONFIG = 5000;
+
+/** Default SERP depth: 5 pages (top 50 results). */
+export const DEFAULT_SERP_DEPTH = 50;
 
 /** Maximum length of a single tracked keyword */
 export const MAX_TRACKED_KEYWORD_LENGTH = 200;
@@ -227,17 +233,17 @@ export function computeNextCheckAt(
 // ---------------------------------------------------------------------------
 
 export function devicesLabel(devices: RankTrackingConfig["devices"]): string {
-  if (devices === "both") return "Desktop + Mobile";
-  return devices === "desktop" ? "Desktop" : "Mobile";
+  if (devices === "both") return "桌面端 + 移动端";
+  return devices === "desktop" ? "桌面端" : "移动端";
 }
 
 export function scheduleLabel(
   interval: RankTrackingConfig["scheduleInterval"],
 ): string {
-  if (interval === "daily") return "Daily";
-  if (interval === "weekly") return "Weekly";
-  if (interval === "monthly") return "Monthly";
-  return "Manual";
+  if (interval === "daily") return "每天";
+  if (interval === "weekly") return "每周";
+  if (interval === "monthly") return "每月";
+  return "手动";
 }
 
 export function devicesCount(devices: RankTrackingConfig["devices"]): number {

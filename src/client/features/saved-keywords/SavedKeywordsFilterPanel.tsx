@@ -16,7 +16,7 @@ export function SavedKeywordsFilterPanel({
     <div className="space-y-3 border-b border-base-300 bg-gradient-to-b from-base-100 to-base-200/30 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Refine results</p>
+          <p className="text-sm font-semibold">优化结果</p>
           {activeFilterCount > 0 ? (
             <span className="badge badge-xs badge-primary border-0 text-primary-content">
               {activeFilterCount} active
@@ -30,7 +30,7 @@ export function SavedKeywordsFilterPanel({
           disabled={activeFilterCount === 0}
         >
           <RotateCcw className="size-3" />
-          Clear all
+          清除全部
         </button>
       </div>
 
@@ -38,23 +38,23 @@ export function SavedKeywordsFilterPanel({
         <TermsTokenInput
           form={form}
           name="include"
-          label="Include"
+          label="包含"
           variant="include"
-          placeholder="Must contain… e.g. audit"
+          placeholder="必须包含… 例如 audit"
         />
         <TermsTokenInput
           form={form}
           name="exclude"
-          label="Exclude"
+          label="排除"
           variant="exclude"
-          placeholder="Must not contain… e.g. jobs"
+          placeholder="不能包含… 例如 jobs"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
         <FilterRangeInputs
           form={form}
-          title="Search Volume"
+          title="搜索量"
           minName="minVol"
           maxName="maxVol"
           min={0}
@@ -69,7 +69,7 @@ export function SavedKeywordsFilterPanel({
         />
         <FilterRangeInputs
           form={form}
-          title="Difficulty"
+          title="难度"
           minName="minKd"
           maxName="maxKd"
           min={0}
@@ -230,7 +230,7 @@ function FilterRangeInputs({
         <CompactRangeInput
           form={form}
           name={minName}
-          placeholder="Min"
+          placeholder="最小"
           step={step}
           min={min}
           max={max}
@@ -238,7 +238,7 @@ function FilterRangeInputs({
         <CompactRangeInput
           form={form}
           name={maxName}
-          placeholder="Max"
+          placeholder="最大"
           step={step}
           min={min}
           max={max}

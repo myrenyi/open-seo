@@ -81,8 +81,8 @@ export function PostSignupOnboarding({
       <div className="rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm">
         {step === 0 ? (
           <OnboardingChoiceGroup
-            title="What tasks matter to you most?"
-            description="Pick up to 3."
+            title="你最关心哪些任务？"
+            description="最多选 3 项。"
             maxSelections={3}
             options={[...INTEREST_OPTIONS]}
             selectedValues={answers.selectedInterests}
@@ -99,7 +99,7 @@ export function PostSignupOnboarding({
           />
         ) : step === 1 ? (
           <OnboardingChoiceGroup
-            title="Who are you doing SEO for?"
+            title="你在为谁做 SEO？"
             options={[...WORK_FOR_OPTIONS]}
             selectedValues={answers.workFor ? [answers.workFor] : []}
             onToggle={(workFor) => updateAnswers({ workFor })}
@@ -107,7 +107,7 @@ export function PostSignupOnboarding({
             onOtherChange={(workForOther) => updateAnswers({ workForOther })}
             followUp={{
               showForValue: CLIENT_WORK_FOR,
-              label: "About how many client sites do you work on?",
+              label: "你大约负责多少个客户站点？",
               options: [...CLIENT_WEBSITE_COUNT_OPTIONS],
               value: answers.clientWebsiteCount,
               onChange: (clientWebsiteCount) =>
@@ -116,7 +116,7 @@ export function PostSignupOnboarding({
           />
         ) : step === 2 ? (
           <OnboardingChoiceGroup
-            title="How did you find OpenSEO?"
+            title="你是从哪里知道 OpenSEO 的？"
             options={[...SOURCE_OPTIONS]}
             selectedValues={answers.source ? [answers.source] : []}
             onToggle={(source) => updateAnswers({ source })}
@@ -135,7 +135,7 @@ export function PostSignupOnboarding({
             disabled={step === 0 || isSaving}
             onClick={onBack}
           >
-            Back
+            上一步
           </button>
           {step < ONBOARDING_LAST_STEP ? (
             <div className="flex items-center gap-2">
@@ -145,7 +145,7 @@ export function PostSignupOnboarding({
                 disabled={isSaving}
                 onClick={onSkip}
               >
-                Skip
+                跳过
               </button>
               <button
                 type="button"
@@ -153,7 +153,7 @@ export function PostSignupOnboarding({
                 disabled={!canContinue || isSaving}
                 onClick={onNext}
               >
-                Continue
+                继续
                 <ArrowRight className="size-4" />
               </button>
             </div>
@@ -164,7 +164,7 @@ export function PostSignupOnboarding({
               disabled={isSaving}
               onClick={onFinish}
             >
-              Finish
+              完成
               <ArrowRight className="size-4" />
             </button>
           )}

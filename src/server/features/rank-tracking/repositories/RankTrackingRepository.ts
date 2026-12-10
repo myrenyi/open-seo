@@ -15,6 +15,7 @@ import { db } from "@/db";
 import {
   rankTrackingConfigs,
   rankCheckRuns,
+  rankCheckSpends,
   rankSnapshots,
   rankTrackingKeywords,
   projects,
@@ -464,6 +465,90 @@ async function getKeywordCountsForConfigs(configIds: string[]) {
   return counts;
 }
 
+/**
+ * One row per completed rank check: what it covered and what it cost.
+ * Re-recording the same run is a no-op, so a retried finalize cannot double
+ * count a check.
+ */
+async function recordSpend(data: InferInsertModel<typeof rankCheckSpends>) {
+  await db
+    .insert(rankCheckSpends)
+    .values(data)
+    .onConflictDoNothing();
+}
+
+/** Project ids owned by an organization — the access boundary for the ledger. */
+async function getProjectIdsForOrganization(organizationId: string) {
+  const rows = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.organizationId, organizationId));
+  return rows.map((row) => row.id);
+}
+
+/** Newest-first spend ledger, scoped to the caller's organization. */
+async function listSpends(input: {
+  organizationId: string;
+  projectId?: string;
+  limit: number;
+}) {
+  const projectIds = await getProjectIdsForOrganization(input.organizationId);
+  if (projectIds.length === 0) return [];
+
+  const scope = input.projectId
+    ? [inArray(rankCheckSpends.projectId, projectIds)]
+    : [];
+  if (input.projectId) {
+    scope.push(eq(rankCheckSpends.projectId, input.projectId));
+  }
+
+  const query = db.select().from(rankCheckSpends);
+  return (scope.length > 0 ? query.where(and(...scope)) : query)
+    .orderBy(desc(rankCheckSpends.createdAt))
+    .limit(input.limit);
+}
+
+/** Totals across the ledger (or one project): spend, checks and keywords. */
+async function getSpendTotals(input: {
+  organizationId: string;
+  projectId?: string;
+}) {
+  const projectIds = await getProjectIdsForOrganization(input.organizationId);
+  if (projectIds.length === 0) {
+    return {
+      totalChecks: 0,
+      totalCostUsd: 0,
+      totalCostCredits: 0,
+      totalKeywords: 0,
+    };
+  }
+
+  const rows = await db
+    .select({
+      projectId: rankCheckSpends.projectId,
+      costUsd: rankCheckSpends.costUsd,
+      costCredits: rankCheckSpends.costCredits,
+      keywordCount: rankCheckSpends.keywordCount,
+    })
+    .from(rankCheckSpends)
+    .where(inArray(rankCheckSpends.projectId, projectIds));
+  const scoped = input.projectId
+    ? rows.filter((row) => row.projectId === input.projectId)
+    : rows;
+  return {
+    totalChecks: scoped.length,
+    totalCostUsd: scoped.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
+    totalCostCredits: scoped.reduce(
+      (sum, row) => sum + (row.costCredits ?? 0),
+      0,
+    ),
+    totalKeywords: scoped.reduce(
+      (sum, row) => sum + (row.keywordCount ?? 0),
+      0,
+    ),
+  };
+}
+
 export const RankTrackingRepository = {
   getConfigsForProject,
   getConfigById,
@@ -492,4 +577,7 @@ export const RankTrackingRepository = {
   getKeywordHistory,
   getConfigTrend,
   getPositionMatrix,
+  recordSpend,
+  listSpends,
+  getSpendTotals,
 };

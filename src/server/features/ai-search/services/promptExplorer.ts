@@ -309,6 +309,6 @@ function mapErrorToResult(
     status: "error" as const,
     model,
     errorCode: "UPSTREAM_ERROR",
-    message: "This model is temporarily unavailable. Please try again.",
+    message: "该模型暂时不可用，请稍后重试。",
   };
 }

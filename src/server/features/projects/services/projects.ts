@@ -96,10 +96,7 @@ function normalizeProjectDomain(domain: string | undefined) {
   try {
     return normalizeBacklinksTarget(domain, { scope: "domain" }).apiTarget;
   } catch {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Enter a valid domain, like acme.com.",
-    );
+    throw new AppError("VALIDATION_ERROR", "请输入有效域名，例如 acme.com。");
   }
 }
 
@@ -157,7 +154,7 @@ export async function setProjectDomain(
 ) {
   const domain = normalizeProjectDomain(input.domain);
   if (domain === undefined) {
-    throw new AppError("VALIDATION_ERROR", "Enter a valid domain.");
+    throw new AppError("VALIDATION_ERROR", "请输入有效域名。");
   }
   const row = await ProjectRepository.updateProjectDomain(
     input.projectId,
@@ -203,6 +200,11 @@ export async function listArchivedProjects(organizationId: string) {
   return rows.map(mapProject);
 }
 
+/** Permanently deletes a project and all of its data. Unlike archiving this
+ *  cannot be undone, so callers should confirm with the user first. */
+export async function deleteProject(organizationId: string, projectId: string) {
+  await ProjectRepository.deleteProject(projectId, organizationId);
+}
 export async function restoreProject(
   organizationId: string,
   input: RestoreProjectInput,

@@ -101,4 +101,5 @@ export const {
   ga4Connections,
   gscConnections,
   telemetryState,
+  rankCheckSpends,
 } = schema;

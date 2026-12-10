@@ -1,8 +1,9 @@
 import { useMemo, type MutableRefObject } from "react";
-import { ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowUp, ArrowDown, Zap } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
+import { detectKeywordLanguage } from "@/shared/text-language";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import {
   CpcCell,
@@ -15,16 +16,14 @@ import {
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 
 const HEADER_TOOLTIPS: Record<string, string> = {
-  keyword: "The search term being tracked in Google",
-  volume: "Estimated monthly search volume from Google",
-  kd: "Keyword difficulty score (0-100) — higher means harder to rank",
-  cpc: "Average cost per click in Google Ads (USD)",
-  desktopPosition:
-    "Current Google ranking position, showing change from the comparison period",
-  mobilePosition:
-    "Current Google ranking position, showing change from the comparison period",
-  url: "The page on your site that ranks for this keyword",
-  serp: "Special result features appearing on the search results page (e.g. AI Overview, People Also Ask)",
+  keyword: "正在 Google 中追踪的搜索词",
+  volume: "来自 Google 的预估月搜索量",
+  kd: "关键词难度分数（0-100）—— 分数越高越难排名",
+  cpc: "Google Ads 平均每次点击费用（美元）",
+  desktopPosition: "当前 Google 排名，并显示与对比周期的变化",
+  mobilePosition: "当前 Google 排名，并显示与对比周期的变化",
+  url: "你站点上为该关键词获得排名的页面",
+  serp: "搜索结果页上出现的特殊版块（如 AI 概览、相关问题）",
 };
 
 export function SortableHeader({
@@ -71,11 +70,11 @@ function makeVolumeColumn(locationLabel?: string): ColumnDef<RankTrackingRow> {
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label={locationLabel ? "Local volume" : "Volume"}
+        label={locationLabel ? "本地搜索量" : "搜索量"}
         id="volume"
         tooltip={
           locationLabel
-            ? `Estimated monthly searches in ${locationLabel} from Google Ads`
+            ? `来自 Google Ads 的 ${locationLabel} 预估月搜索量`
             : undefined
         }
       />
@@ -91,7 +90,9 @@ function makeVolumeColumn(locationLabel?: string): ColumnDef<RankTrackingRow> {
 const kdColumn: ColumnDef<RankTrackingRow> = {
   id: "kd",
   accessorFn: (row) => row.keywordDifficulty ?? undefined,
-  header: ({ column }) => <SortableHeader column={column} label="KD" id="kd" />,
+  header: ({ column }) => (
+    <SortableHeader column={column} label="难度" id="kd" />
+  ),
   size: 70,
   cell: ({ getValue }) => (
     <DifficultyCell value={getValue<number | undefined>() ?? null} />
@@ -119,18 +120,31 @@ function makeKeywordColumn(
     id: "keyword",
     accessorKey: "keyword",
     header: ({ column }) => (
-      <SortableHeader column={column} label="Keyword" id="keyword" />
+      <SortableHeader column={column} label="关键词" id="keyword" />
     ),
-    cell: ({ row }) => (
-      <button
-        type="button"
-        className="font-medium text-left link link-hover decoration-dotted underline-offset-2"
-        onClick={() => onKeywordClick(row.original)}
-        title="View position history"
-      >
-        {row.original.keyword}
-      </button>
-    ),
+    cell: ({ row }) => {
+      const foreign = detectKeywordLanguage(row.original.keyword) === "foreign";
+      return (
+        <span className="inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            className="font-medium text-left link link-hover decoration-dotted underline-offset-2"
+            onClick={() => onKeywordClick(row.original)}
+            title="查看排名历史"
+          >
+            {row.original.keyword}
+          </button>
+          {foreign ? (
+            <span
+              className="badge badge-xs shrink-0 border-0 bg-warning/15 text-warning"
+              title="非英文关键词（搜索量与 CPC 无可比性）"
+            >
+              外文
+            </span>
+          ) : null}
+        </span>
+      );
+    },
     sortingFn: "alphanumeric",
   };
 }
@@ -143,7 +157,7 @@ function makeDeviceColumn(
     id,
     accessorFn: (row) => row[device].position ?? undefined,
     header: ({ column }) => (
-      <SortableHeader column={column} label="Position" id={id} />
+      <SortableHeader column={column} label="排名" id={id} />
     ),
     size: 120,
     maxSize: 140,
@@ -164,7 +178,7 @@ function makeUrlColumn(
         className="text-xs uppercase tracking-wide font-medium text-base-content/60 cursor-help"
         title={HEADER_TOOLTIPS.url}
       >
-        URL
+        网址
       </span>
     ),
     size: 240,
@@ -185,7 +199,7 @@ function makeSerpColumn(
         className="text-xs uppercase tracking-wide font-medium text-base-content/60 cursor-help"
         title={HEADER_TOOLTIPS.serp}
       >
-        SERP Features
+        SERP 特性
       </span>
     ),
     cell: ({ row }) => {
@@ -196,12 +210,46 @@ function makeSerpColumn(
   };
 }
 
+/** Per-row button that runs a rank check for that one keyword only. */
+function makeCheckColumn(
+  onCheckKeyword: (row: RankTrackingRow) => void,
+): ColumnDef<RankTrackingRow> {
+  return {
+    id: "check",
+    enableSorting: false,
+    header: () => (
+      <span
+        className="text-xs uppercase tracking-wide font-medium text-base-content/60 cursor-help"
+        title="只检查这一个关键词的排名"
+      >
+        检查
+      </span>
+    ),
+    size: 56,
+    cell: ({ row }) => (
+      <button
+        type="button"
+        className="btn btn-ghost btn-xs text-base-content/40 hover:text-primary"
+        title={`立即检查「${row.original.keyword}」的排名`}
+        aria-label={`立即检查 ${row.original.keyword}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onCheckKeyword(row.original);
+        }}
+      >
+        <Zap className="size-3.5" />
+      </button>
+    ),
+  };
+}
+
 export function useRankTrackingColumns(options: {
   showDesktop: boolean;
   showMobile: boolean;
   domain: string;
   selectAnchorRef: MutableRefObject<SelectionAnchor | null>;
   onKeywordClick: (row: RankTrackingRow) => void;
+  onCheckKeyword: (row: RankTrackingRow) => void;
   locationName?: string | null;
 }): ColumnDef<RankTrackingRow>[] {
   const {
@@ -210,6 +258,7 @@ export function useRankTrackingColumns(options: {
     domain,
     selectAnchorRef,
     onKeywordClick,
+    onCheckKeyword,
     locationName,
   } = options;
   const locationLabel = locationName
@@ -229,6 +278,7 @@ export function useRankTrackingColumns(options: {
       cols.push(makeUrlColumn("mobile", domain));
     }
     cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
+    cols.push(makeCheckColumn(onCheckKeyword));
     if (showDesktop) {
       cols.push(makeSerpColumn("desktop"));
     }
@@ -242,6 +292,7 @@ export function useRankTrackingColumns(options: {
     domain,
     selectAnchorRef,
     onKeywordClick,
+    onCheckKeyword,
     locationLabel,
   ]);
 }

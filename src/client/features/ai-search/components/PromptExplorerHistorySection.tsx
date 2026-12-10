@@ -19,7 +19,7 @@ export function PromptExplorerHistorySection({ projectId, ...props }: Props) {
     <SearchHistorySection
       {...props}
       emptyIcon={MessageSquare}
-      emptyMessage="Enter a prompt to compare model answers"
+      emptyMessage="输入提示词以比较各模型的回答"
       noun="prompt"
       renderItemLink={(item, content) => (
         <Link

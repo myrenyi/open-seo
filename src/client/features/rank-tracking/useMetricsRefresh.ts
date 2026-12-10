@@ -16,7 +16,7 @@ export function useMetricsRefresh(projectId: string, configId: string) {
       toast.success(`Metrics updated for ${result.updated} keywords`);
     },
     onError: () => {
-      toast.error("Failed to refresh keyword metrics");
+      toast.error("刷新关键词指标失败");
     },
   });
   return { refresh: mutation.mutate, isRefreshing: mutation.isPending };

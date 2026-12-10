@@ -47,14 +47,12 @@ export function ResultsView({
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" />
           <p>
             <span className="font-medium">
-              We were blocked on {blockedCount}{" "}
-              {blockedCount === 1 ? "page" : "pages"}.
+              我们在 {blockedCount} 个页面上被拦截。
             </span>{" "}
             <span className="text-base-content/70">
-              The site's bot protection challenged our crawler, so those pages
-              couldn't be audited. We don't have a workaround for this yet.
-              Desktop crawlers run from your own machine and usually get past
-              it: try{" "}
+              该站点的机器人防护机制向我们的爬虫发起了验证，因此这些页面
+              无法被审计。目前我们还没有绕过方案。桌面端爬虫运行在你自己的电脑上，
+              通常可以顺利通过：可以试试{" "}
               <a
                 className="link link-primary"
                 href="https://github.com/PhialsBasement/LibreCrawl"
@@ -63,7 +61,7 @@ export function ResultsView({
               >
                 LibreCrawl
               </a>{" "}
-              (free, open source) or{" "}
+              （免费、开源）或{" "}
               <a
                 className="link link-primary"
                 href="https://www.screamingfrog.co.uk/seo-spider/"
@@ -72,7 +70,7 @@ export function ResultsView({
               >
                 Screaming Frog
               </a>{" "}
-              (free up to 500 URLs).
+              （免费版最多可抓取 500 个 URL）。
             </span>
           </p>
         </div>
@@ -264,9 +262,9 @@ function StatsStrip({
   }, [issues]);
 
   const items: StatItem[] = [
-    { label: "Pages crawled", value: String(pagesCrawled) },
+    { label: "已抓取页面", value: String(pagesCrawled) },
     {
-      label: "Issues found",
+      label: "发现问题",
       value: String(issues.length),
       valueClass: issues.length === 0 ? "text-success" : "",
       sub: issues.length > 0 && (
@@ -280,14 +278,14 @@ function StatsStrip({
         </span>
       ),
     },
-    { label: "Avg response", value: `${averageResponseMs}ms` },
+    { label: "平均响应", value: `${averageResponseMs}ms` },
   ];
 
   if (totalLighthouse > 0) {
     items.push(
-      { label: "Lighthouse tests", value: String(totalLighthouse) },
+      { label: "Lighthouse 检测", value: String(totalLighthouse) },
       {
-        label: "Avg Lighthouse perf",
+        label: "Lighthouse 平均性能",
         value:
           lighthouseSummary.avgPerformance == null
             ? "-"
@@ -295,7 +293,7 @@ function StatsStrip({
         valueClass: scoreClass(lighthouseSummary.avgPerformance),
       },
       {
-        label: "Avg Lighthouse SEO",
+        label: "Lighthouse 平均 SEO",
         value:
           lighthouseSummary.avgSeo == null
             ? "-"
@@ -303,7 +301,7 @@ function StatsStrip({
         valueClass: scoreClass(lighthouseSummary.avgSeo),
       },
       {
-        label: "Avg Lighthouse a11y",
+        label: "Lighthouse 平均无障碍",
         value:
           lighthouseSummary.avgAccessibility == null
             ? "-"
@@ -311,7 +309,7 @@ function StatsStrip({
         valueClass: scoreClass(lighthouseSummary.avgAccessibility),
       },
       {
-        label: "Lighthouse failures",
+        label: "Lighthouse 失败数",
         value: String(lighthouseSummary.failed),
         valueClass:
           lighthouseSummary.failed > 0 ? "text-error" : "text-success",

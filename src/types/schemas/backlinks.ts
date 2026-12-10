@@ -93,7 +93,7 @@ const optionalNumber = z
       if (trimmed === "") return undefined;
       const parsed = Number(trimmed);
       if (!Number.isFinite(parsed)) {
-        ctx.addIssue({ code: "custom", message: "Invalid number" });
+        ctx.addIssue({ code: "custom", message: "请输入有效数字" });
         return z.NEVER;
       }
       return parsed;

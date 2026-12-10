@@ -8,12 +8,23 @@ import {
   Ga4TokenError,
 } from "@/server/lib/ga4Errors";
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
+import { googleApiUrl } from "@/server/features/google/google-endpoints";
 
-const GA4_ADMIN_API_BASE = "https://analyticsadmin.googleapis.com/v1beta";
-const GA4_ADMIN_ALPHA_API_BASE =
-  "https://analyticsadmin.googleapis.com/v1alpha";
-const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
-const GA4_DATA_API_BASE = "https://analyticsdata.googleapis.com/v1beta";
+const GA4_ADMIN_API_HOST = "analyticsadmin.googleapis.com";
+const GA4_ADMIN_API_PATH = "/v1beta";
+const GA4_ADMIN_ALPHA_API_PATH = "/v1alpha";
+const GOOGLE_USERINFO_HOST = "openidconnect.googleapis.com";
+const GOOGLE_USERINFO_PATH = "/v1/userinfo";
+const GA4_DATA_API_HOST = "analyticsdata.googleapis.com";
+const GA4_DATA_API_PATH = "/v1beta";
+
+async function ga4AdminApiBase(path = GA4_ADMIN_API_PATH) {
+  return googleApiUrl(GA4_ADMIN_API_HOST, path);
+}
+
+async function ga4DataApiBase() {
+  return googleApiUrl(GA4_DATA_API_HOST, GA4_DATA_API_PATH);
+}
 const MAX_ACCOUNT_SUMMARY_PAGES = 100;
 const MAX_ERROR_BODY_LENGTH = 8_000;
 const propertyIdSchema = z.string().regex(/^properties\/\d+$/);
@@ -209,7 +220,7 @@ export function createGa4AdminClient(opts: {
     async getUserInfoEmail(): Promise<string | null> {
       const data = z
         .object({ email: z.string().email().optional() })
-        .parse(await request(GOOGLE_USERINFO_URL));
+        .parse(await request(await googleApiUrl(GOOGLE_USERINFO_HOST, GOOGLE_USERINFO_PATH)));
       return data.email ?? null;
     },
 
@@ -218,7 +229,7 @@ export function createGa4AdminClient(opts: {
       let pageToken: string | undefined;
 
       for (let page = 0; page < MAX_ACCOUNT_SUMMARY_PAGES; page += 1) {
-        const url = new URL(`${GA4_ADMIN_API_BASE}/accountSummaries`);
+        const url = new URL(`${await ga4AdminApiBase()}/accountSummaries`);
         url.searchParams.set("pageSize", "200");
         if (pageToken) url.searchParams.set("pageToken", pageToken);
         const response = accountSummariesResponseSchema.parse(
@@ -246,13 +257,13 @@ export function createGa4AdminClient(opts: {
     async getProperty(propertyId: string): Promise<Ga4Property> {
       const canonicalId = propertyIdSchema.parse(propertyId);
       return propertySchema.parse(
-        await request(`${GA4_ADMIN_API_BASE}/${canonicalId}`),
+        await request(`${await ga4AdminApiBase()}/${canonicalId}`),
       );
     },
 
     async listDataStreams(propertyId: string) {
       const url = propertyUrl(
-        GA4_ADMIN_ALPHA_API_BASE,
+        await ga4AdminApiBase(GA4_ADMIN_ALPHA_API_PATH),
         propertyId,
         "dataStreams",
       );
@@ -267,13 +278,13 @@ export function createGa4AdminClient(opts: {
       const canonicalName = dataStreamNameSchema.parse(streamName);
       return enhancedMeasurementSettingsSchema.parse(
         await request(
-          `${GA4_ADMIN_ALPHA_API_BASE}/${canonicalName}/enhancedMeasurementSettings`,
+          `${await ga4AdminApiBase(GA4_ADMIN_ALPHA_API_PATH)}/${canonicalName}/enhancedMeasurementSettings`,
         ),
       );
     },
 
     async listKeyEvents(propertyId: string) {
-      const url = propertyUrl(GA4_ADMIN_API_BASE, propertyId, "keyEvents");
+      const url = propertyUrl(await ga4AdminApiBase(), propertyId, "keyEvents");
       url.searchParams.set("pageSize", "200");
       const response = keyEventsResponseSchema.parse(
         await request(url.toString()),
@@ -283,7 +294,7 @@ export function createGa4AdminClient(opts: {
 
     async listCustomDimensions(propertyId: string) {
       const url = propertyUrl(
-        GA4_ADMIN_API_BASE,
+        await ga4AdminApiBase(),
         propertyId,
         "customDimensions",
       );
@@ -295,7 +306,7 @@ export function createGa4AdminClient(opts: {
     },
 
     async listCustomMetrics(propertyId: string) {
-      const url = propertyUrl(GA4_ADMIN_API_BASE, propertyId, "customMetrics");
+      const url = propertyUrl(await ga4AdminApiBase(), propertyId, "customMetrics");
       url.searchParams.set("pageSize", "200");
       const response = customMetricsResponseSchema.parse(
         await request(url.toString()),
@@ -427,7 +438,7 @@ export function createGa4DataClient(opts: {
       const token = await accessToken();
       let response: Response;
       try {
-        response = await fetch(`${GA4_DATA_API_BASE}/${propertyId}:runReport`, {
+        response = await fetch(`${await ga4DataApiBase()}/${propertyId}:runReport`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,

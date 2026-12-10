@@ -46,19 +46,18 @@ export function FreePlanBanner() {
       search={{ upgrade: true }}
       className="link link-primary font-medium"
     >
-      Upgrade your plan
+      升级你的套餐
     </Link>
   ) : (
     <Link to={BILLING_ROUTE} className="link link-primary font-medium">
-      Buy more credits
+      购买更多额度
     </Link>
   );
 
   if (isOutOfCredits) {
     return (
       <BannerShell variant="error">
-        You&rsquo;ve used all your credits. {creditsActionLink} to continue
-        using OpenSEO.
+        你的额度已用完。{creditsActionLink}以继续使用 OpenSEO。
       </BannerShell>
     );
   }
@@ -66,8 +65,7 @@ export function FreePlanBanner() {
   if (isLowCredits) {
     return (
       <BannerShell variant="warning">
-        You&rsquo;re running low on credits. {creditsActionLink} to keep using
-        OpenSEO.
+        你的额度即将耗尽。{creditsActionLink}以继续使用 OpenSEO。
       </BannerShell>
     );
   }
@@ -75,19 +73,19 @@ export function FreePlanBanner() {
   if (isFreePlan) {
     return (
       <BannerShell variant="info">
-        We hope you&rsquo;re enjoying OpenSEO!{" "}
+        希望你在 OpenSEO 用得愉快！{" "}
         <Link
           to={SUBSCRIBE_ROUTE}
           search={{ upgrade: true }}
           className="link link-primary font-medium"
         >
-          Upgrade anytime
+          随时升级
         </Link>{" "}
-        or{" "}
+        或{" "}
         <Link to="/support" className="link link-primary font-medium">
-          reach out with questions
+          带着问题联系我们
         </Link>
-        .
+        。
       </BannerShell>
     );
   }

@@ -19,7 +19,7 @@ type PlatformRow = BrandLookupResult["perPlatform"][number];
 type MetricKey = "mentions" | "aiSearchVolume";
 
 const DOMAIN_LEVEL_TIP =
-  "AI search providers report mentions per domain, not per page. This number covers the whole domain — the cited pages below are limited to your scope.";
+  "AI 搜索数据按域名统计提及量，而非按页面统计。该数字覆盖整个域名 —— 下方被引用的页面则受限于你的搜索范围。";
 
 /**
  * Marks a metric that could not be narrowed to a URL scope, so a page-scoped
@@ -31,7 +31,7 @@ function DomainLevelBadge() {
       className="tooltip badge badge-ghost badge-sm shrink-0 normal-case"
       data-tip={DOMAIN_LEVEL_TIP}
     >
-      Domain-level
+      域名级
     </span>
   );
 }
@@ -131,16 +131,16 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
     <section className="rounded-xl border border-base-300 bg-base-100">
       <div className="flex h-full flex-col divide-y divide-base-200">
         <StatBlock
-          label="Mentions"
-          tooltip="Estimated count of AI answers where the searched brand or domain appeared in the answer text or cited sources."
+          label="提及量"
+          tooltip="包含所查询品牌或域名的 AI 回答数量预估（出现在回答正文或引用来源中）。"
           value={result.totalMentions}
           perPlatform={result.perPlatform}
           metric="mentions"
           isDomainLevel={result.aggregatesAreDomainLevel}
         />
         <StatBlock
-          label="AI search volume"
-          tooltip="Estimated monthly search demand for prompts where the searched brand or domain appears in AI answers. This is prompt demand, not mention count."
+          label="AI 搜索量"
+          tooltip="包含所查询品牌或域名的 AI 回答所对应的提示词月搜索需求预估。这是提示词需求量，不是提及次数。"
           value={result.totalAiSearchVolume}
           perPlatform={result.perPlatform}
           metric="aiSearchVolume"
@@ -206,13 +206,13 @@ function PlatformStatRow({
         {row.platform === "chat_gpt" ? (
           <span
             className="tooltip z-20 inline-flex"
-            data-tip="DataForSEO indexes ChatGPT mentions for US English only — country selection is not available for this platform."
+            data-tip="DataForSEO 的 ChatGPT 提及数据仅覆盖美国英语区 —— 该平台无法选择国家。"
           >
             <Info className="size-3 text-base-content/40" />
           </span>
         ) : null}
         {row.status === "error" ? (
-          <span className="text-error">unavailable</span>
+          <span className="text-error">不可用</span>
         ) : null}
       </span>
       <span className="font-medium tabular-nums text-base-content/90">
@@ -227,7 +227,7 @@ function MentionTrendCard({ result }: { result: BrandLookupResult }) {
     <section className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
       <div className="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
         <h3 className="text-sm font-semibold">
-          Mention trend (last 12 months)
+          提及趋势（最近 12 个月）
         </h3>
         {result.aggregatesAreDomainLevel ? <DomainLevelBadge /> : null}
       </div>

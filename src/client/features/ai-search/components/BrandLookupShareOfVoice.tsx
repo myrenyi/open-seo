@@ -31,13 +31,13 @@ export function BrandLookupShareOfVoice({
     <section className="flex h-full flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100">
       <div className="flex items-baseline justify-between gap-2 border-b border-base-300 px-4 py-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          Share of Voice
+          声量份额
           {isDomainLevel ? (
             <span
               className="tooltip badge badge-ghost badge-sm shrink-0 font-normal"
-              data-tip="Share of Voice compares whole domains — it is not narrowed to the page or folder you searched."
+              data-tip="声量份额按整个域名比较 —— 不会缩小到你搜索的页面或目录。"
             >
-              Domain-level
+              域名级
             </span>
           ) : null}
         </h3>
@@ -47,7 +47,7 @@ export function BrandLookupShareOfVoice({
               {target.label}
             </span>{" "}
             {target.sharePct == null
-              ? "· no comparable data"
+              ? "· 无可比数据"
               : `· ${Math.round(target.sharePct)}%`}
           </span>
         ) : null}

@@ -5,6 +5,7 @@ import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
+import { AlertTriangle } from "lucide-react";
 import { IntegrationConnectionCard } from "@/client/features/integrations/IntegrationConnectionCard";
 import { GoogleSearchConsoleLogo } from "@/client/features/integrations/GoogleProductLogos";
 import { SelfHostedSetupWarning } from "@/client/features/gsc/SelfHostedSetupWarning";
@@ -15,6 +16,7 @@ import {
 import { startGoogleLink } from "@/client/features/integrations/startGoogleLink";
 import {
   disconnectGsc,
+  getGscAuthorizationHealth,
   getGscConnection,
   listGscSites,
   setGscSite,
@@ -41,6 +43,16 @@ export function SearchConsoleConnectionCard({
   });
   const connection = connectionQuery.data;
   const connected = Boolean(connection?.connected);
+
+  // The connection rows survive a revoked Google grant, so "connected" is not
+  // enough — probe whether the grant can still mint a token.
+  const healthQuery = useQuery({
+    queryKey: GRANT_STATUS_KEY,
+    queryFn: () => getGscAuthorizationHealth(),
+    staleTime: 5 * 60_000,
+    enabled: connected,
+  });
+
   const selfHostedNeedsSetup =
     !hosted && connectionQuery.isSuccess && !connection?.googleOAuthConfigured;
 
@@ -86,7 +98,7 @@ export function SearchConsoleConnectionCard({
       setGscSite({ data: { projectId, ...selected } }),
     onSuccess: () => {
       captureClientEvent("gsc:property_select");
-      toast.success("Search Console connected");
+      toast.success("Search Console 已连接");
       setPicking(false);
       void queryClient.invalidateQueries({ queryKey: connectionKey });
       void queryClient.invalidateQueries({ queryKey: GRANT_STATUS_KEY });
@@ -113,7 +125,7 @@ export function SearchConsoleConnectionCard({
   const disconnectMutation = useMutation({
     mutationFn: () => disconnectGsc({ data: { projectId } }),
     onSuccess: () => {
-      toast.success("Search Console disconnected");
+      toast.success("Search Console 已断开连接");
       setPicking(false);
       setSelection(null);
       void queryClient.invalidateQueries({ queryKey: connectionKey });
@@ -147,15 +159,17 @@ export function SearchConsoleConnectionCard({
           ? undefined
           : selfHostedNeedsSetup
             ? "setup_required"
-            : connected
-              ? "connected"
-              : "disconnected"
+            : !connected
+              ? "disconnected"
+              : healthQuery.data && !healthQuery.data.valid
+                ? "expired"
+                : "connected"
       }
     >
       {connectionQuery.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-base-content/50">
           <span className="loading loading-spinner loading-sm" />
-          Checking…
+          检查中…
         </div>
       ) : selfHostedNeedsSetup ? (
         <SelfHostedSetupWarning />
@@ -163,11 +177,14 @@ export function SearchConsoleConnectionCard({
         <ConnectedState
           siteUrl={connection?.siteUrl ?? ""}
           connectedByEmail={connection?.connectedByEmail ?? null}
+          grantExpired={healthQuery.data?.valid === false}
+          grantReason={healthQuery.data?.reason ?? null}
           onChange={() => {
             setSelection(null);
             setPicking(true);
           }}
           onDisconnect={() => disconnectMutation.mutate()}
+          onReauthorize={handleConnect}
           disconnecting={disconnectMutation.isPending}
         />
       ) : showPicker ? (
@@ -183,9 +200,9 @@ export function SearchConsoleConnectionCard({
           onReconnect={handleConnect}
           secondaryAction={
             connected
-              ? { label: "Cancel", onClick: () => setPicking(false) }
+              ? { label: "取消", onClick: () => setPicking(false) }
               : {
-                  label: "Disconnect",
+                  label: "断开连接",
                   destructive: true,
                   disabled: disconnectMutation.isPending,
                   onClick: () => disconnectMutation.mutate(),
@@ -195,8 +212,7 @@ export function SearchConsoleConnectionCard({
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-base-content/70">
-            Connect GSC to see how your website is actually performing in Google
-            Search.
+            连接 GSC，以查看你的网站在 Google 搜索中的真实表现。
           </p>
           <button
             type="button"
@@ -204,7 +220,7 @@ export function SearchConsoleConnectionCard({
             className="inline-flex items-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <GoogleGlyph className="size-[18px]" />
-            Connect with Google
+            使用 Google 账号连接
           </button>
         </div>
       )}
@@ -221,16 +237,44 @@ function ConnectedState({
   connectedByEmail,
   onChange,
   onDisconnect,
+  onReauthorize,
+  grantExpired,
+  grantReason,
   disconnecting,
 }: {
   siteUrl: string;
   connectedByEmail: string | null;
   onChange: () => void;
   onDisconnect: () => void;
+  /** Starts a fresh Google consent grant — the way out of a revoked grant. */
+  onReauthorize: () => void;
+  /** True when Google no longer honors the stored grant. */
+  grantExpired: boolean;
+  grantReason: string | null;
   disconnecting: boolean;
 }) {
   return (
     <div className="space-y-4">
+      {grantExpired ? (
+        <div className="alert alert-warning text-sm">
+          <AlertTriangle className="size-4 shrink-0" />
+          <div className="space-y-1">
+            <p className="font-medium">Google 授权已过期，需要重新授权</p>
+            <p className="text-xs">
+              Google 撤销了此前的授权，站点连接记录仍在，但所有 Search Console
+              读取都会失败。重新授权一次即可恢复全部站点。
+              {grantReason ? "（" + grantReason + "）" : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm shrink-0 border-base-300 bg-base-100 text-base-content hover:bg-base-200"
+            onClick={onReauthorize}
+          >
+            重新授权
+          </button>
+        </div>
+      ) : null}
       <div className="flex items-center gap-3 rounded-lg border border-base-300 bg-base-200/40 p-3.5">
         <div className="grid size-9 shrink-0 place-items-center rounded-md border border-base-300 bg-base-100">
           <GoogleSearchConsoleLogo className="size-5" />
@@ -239,7 +283,7 @@ function ConnectedState({
           <p className="truncate font-mono text-sm">{siteUrl}</p>
           {connectedByEmail ? (
             <p className="truncate text-xs text-base-content/55">
-              Connected by {connectedByEmail}
+              由 {connectedByEmail} 连接
             </p>
           ) : null}
         </div>
@@ -248,9 +292,17 @@ function ConnectedState({
         <button
           type="button"
           className="btn btn-ghost btn-sm"
+          onClick={onReauthorize}
+          title="Google 授权过期或被撤销时，重新授权一次即可恢复所有站点"
+        >
+          重新授权
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
           onClick={onChange}
         >
-          Change property
+          更换站点
         </button>
         <button
           type="button"
@@ -258,7 +310,7 @@ function ConnectedState({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          Disconnect
+          断开连接
         </button>
       </div>
     </div>

@@ -36,10 +36,10 @@ function getVerificationErrorMessage(error: string | undefined) {
     case "token_expired":
       return "This link has expired. Request a new email to keep going.";
     case "user_not_found":
-      return "We couldn't find this account anymore. Try creating it again.";
+      return "找不到该账号，请重新创建。";
     default:
       return error
-        ? "We couldn't confirm this email. Request a new email and try again."
+        ? "无法确认该邮箱，请重新发送验证邮件后再试。"
         : null;
   }
 }
@@ -59,29 +59,29 @@ function getVerifyEmailPageCopy({
 }) {
   if (!isHostedMode) {
     return {
-      title: "Verify email",
-      helperText: "Email confirmation isn't available right now.",
+      title: "验证邮箱",
+      helperText: "当前暂不支持邮箱确认。",
     };
   }
 
   if (errorMessage) {
     return {
-      title: "We couldn't confirm your email",
+      title: "无法确认你的邮箱",
       helperText: errorMessage,
     };
   }
 
   if (isRedirecting) {
     return {
-      title: "Email confirmed",
-      helperText: "You're all set. Taking you to your account now.",
+      title: "邮箱已验证",
+      helperText: "一切就绪，正在带你前往账号页面。",
     };
   }
 
   if (isPending) {
     return {
-      title: "Verify email",
-      helperText: "Checking your email confirmation.",
+      title: "验证邮箱",
+      helperText: "正在检查邮箱验证状态。",
     };
   }
 
@@ -90,10 +90,10 @@ function getVerifyEmailPageCopy({
   // unverified hosted user would be bounced straight back by the verification
   // gate.
   return {
-    title: "Verify your email",
+    title: "验证你的邮箱",
     helperText: email
-      ? `Click the link we sent to ${email} to verify your email.`
-      : "Check your inbox for the link to verify your email.",
+      ? `点击我们发送到 ${email} 的链接以验证邮箱。`
+      : "请查收邮件中的验证链接。",
   };
 }
 
@@ -172,14 +172,14 @@ function VerifyEmailPage() {
         callbackURL: callbackURL.toString(),
       });
       if (result.error) {
-        toast.error(result.error.message || "We couldn't send another email.");
+        toast.error(result.error.message || "邮件发送失败。");
         return;
       }
       captureClientEvent("auth:verification_resend");
-      toast.success("A new email is on the way.");
+      toast.success("新邮件已在路上。");
     } catch {
       toast.error(
-        "We couldn't send another email right now. Please try again.",
+        "暂时无法重新发送邮件，请稍后重试。",
       );
     } finally {
       setIsResending(false);
@@ -198,7 +198,7 @@ function VerifyEmailPage() {
               search={getSignInSearch(redirectTo)}
               className="text-base-content/50 hover:text-base-content transition-colors"
             >
-              Back to sign in
+              返回登录
             </Link>
           </p>
         }
@@ -213,7 +213,7 @@ function VerifyEmailPage() {
               search={getSignInSearch(redirectTo)}
               className="btn btn-soft w-full"
             >
-              Back to sign in
+              返回登录
             </Link>
           </div>
         ) : isPending || isRedirecting ? (
@@ -227,7 +227,7 @@ function VerifyEmailPage() {
             onClick={() => void handleResend()}
             disabled={isResending}
           >
-            {isResending ? "Sending email..." : "Resend email"}
+            {isResending ? "发送中..." : "重新发送邮件"}
           </button>
         ) : null}
       </AuthPageCard>

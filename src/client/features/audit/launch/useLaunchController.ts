@@ -32,7 +32,7 @@ function getLaunchValidationErrors(
 
   return createFormValidationErrors({
     fields: {
-      url: "Please enter a URL.",
+      url: "请输入网址。",
     },
   });
 }
@@ -86,12 +86,12 @@ export function useLaunchController({
           maxPages: effectiveMaxPages,
           lighthouseStrategy: value.runLighthouse ? "auto" : "none",
         });
-        toast.success("Audit started!");
+        toast.success("审计已启动！");
         onAuditStarted(result.auditId);
       } catch (error) {
         formApi.setErrorMap({
           onSubmit: createFormValidationErrors({
-            form: getStandardErrorMessage(error, "Failed to start audit"),
+            form: getStandardErrorMessage(error, "启动审计失败"),
           }),
         });
       }
@@ -128,7 +128,7 @@ function useLaunchMutations({
       deleteAudit({ data: { projectId, auditId } }),
     onSuccess: () => {
       void historyRefetch();
-      toast.success("Audit deleted");
+      toast.success("审计已删除");
     },
   });
 

@@ -2,7 +2,7 @@ const DAY_MILLISECONDS = 86_400_000;
 
 export function shiftGa4Date(value: string, days: number): string {
   const date = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(date.valueOf())) throw new RangeError("Invalid GA4 date.");
+  if (Number.isNaN(date.valueOf())) throw new RangeError("GA4 日期无效。");
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }

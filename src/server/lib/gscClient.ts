@@ -1,11 +1,16 @@
 import { getAuth } from "@/lib/auth";
 import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 import { GscApiError, GscTokenError } from "./gscErrors";
+import { googleApiUrl } from "@/server/features/google/google-endpoints";
 
 export { GscApiError, GscTokenError } from "./gscErrors";
 
-const GSC_API_BASE = "https://www.googleapis.com/webmasters/v3";
-const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
+const GSC_API_HOST = "www.googleapis.com";
+const GSC_API_PATH = "/webmasters/v3";
+const GOOGLE_USERINFO_HOST = "openidconnect.googleapis.com";
+const GOOGLE_USERINFO_PATH = "/v1/userinfo";
+const URL_INSPECTION_HOST = "searchconsole.googleapis.com";
+const URL_INSPECTION_PATH = "/v1/urlInspection/index:inspect";
 
 /** A GSC REST call returned a non-2xx status. `status` drives user-facing messaging. */
 export type GscSite = {
@@ -68,12 +73,45 @@ function messageForStatus(status: number, body: string): string {
     return "Search Console denied access to this property (no verified permission, or the connection was revoked).";
   }
   if (status === 429) {
-    return "Search Console rate limit reached. Retry shortly.";
+    return "已达到 Search Console 速率限制，请稍后重试。";
   }
   if (status === 404) {
     return "Search Console property not found. It may have been removed in Search Console.";
   }
   return `Search Console API error (${status}): ${body.slice(0, 300)}`;
+}
+
+/**
+ * Checks whether the stored Google grant can still mint an access token.
+ *
+ * The connection tables only record that a grant *was* created — Google can
+ * revoke it later, and a revoked refresh token fails every API call while the
+ * UI still says "connected". Minting a token is the only reliable probe.
+ */
+export async function probeGscGrant(opts: {
+  userId: string;
+  gscAccountId?: string;
+}): Promise<{ valid: boolean; reason?: string }> {
+  try {
+    const result = await getAuth().api.getAccessToken({
+      body: {
+        providerId: GSC_OAUTH_PROVIDER_ID,
+        userId: opts.userId,
+        ...(opts.gscAccountId ? { accountId: opts.gscAccountId } : {}),
+      },
+    });
+    return result?.accessToken
+      ? { valid: true }
+      : { valid: false, reason: "Search Console 未返回访问令牌" };
+  } catch (error) {
+    return {
+      valid: false,
+      reason:
+        error instanceof Error
+          ? error.message.slice(0, 200)
+          : "授权校验失败",
+    };
+  }
 }
 
 /** Free Google Search Console client. Unlike the DataForSEO client it does NOT
@@ -106,7 +144,7 @@ export function createGscClient(opts: {
     }
     if (!result?.accessToken) {
       throw new GscTokenError(
-        "Search Console returned no access token (grant revoked or expired).",
+        "Search Console 未返回访问令牌（授权已撤销或过期）。",
       );
     }
     return result.accessToken;
@@ -139,14 +177,16 @@ export function createGscClient(opts: {
 
   return {
     async getUserInfoEmail(): Promise<string | null> {
-      const data = await request<{ email?: unknown }>(GOOGLE_USERINFO_URL);
+      const data = await request<{ email?: unknown }>(
+        await googleApiUrl(GOOGLE_USERINFO_HOST, GOOGLE_USERINFO_PATH),
+      );
       return typeof data.email === "string" ? data.email : null;
     },
 
     /** Webmasters API `sites.list` — the verified properties on the grant. */
     async listSites(): Promise<GscSite[]> {
       const data = await request<{ siteEntry?: GscSite[] }>(
-        `${GSC_API_BASE}/sites`,
+        `${await googleApiUrl(GSC_API_HOST, GSC_API_PATH)}/sites`,
       );
       return data.siteEntry ?? [];
     },
@@ -157,7 +197,7 @@ export function createGscClient(opts: {
       body: GscSearchAnalyticsRequest,
     ): Promise<GscSearchAnalyticsRow[]> {
       const data = await request<{ rows?: GscSearchAnalyticsRow[] }>(
-        `${GSC_API_BASE}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+        `${await googleApiUrl(GSC_API_HOST, GSC_API_PATH)}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
         { method: "POST", body },
       );
       return data.rows ?? [];
@@ -172,7 +212,7 @@ export function createGscClient(opts: {
       languageCode?: string,
     ): Promise<UrlInspectionResult | null> {
       const data = await request<{ inspectionResult?: UrlInspectionResult }>(
-        "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+        await googleApiUrl(URL_INSPECTION_HOST, URL_INSPECTION_PATH),
         {
           method: "POST",
           body: {

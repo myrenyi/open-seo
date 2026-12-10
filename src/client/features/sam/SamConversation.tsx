@@ -13,10 +13,10 @@ import {
 import { useStickToBottom } from "@/client/components/chat/useStickToBottom";
 
 const SUGGESTIONS = [
-  "What keywords should I focus on next?",
-  "Who are my top SERP competitors?",
-  "How is my Search Console traffic trending?",
-  "Find quick-win keywords I already rank for",
+  "接下来我应该重点关注哪些关键词？",
+  "我的主要 SERP 竞争对手是谁？",
+  "我的 Search Console 流量趋势如何？",
+  "找出我已经获得排名、能快速见效的关键词",
 ];
 
 export function SamConversation({
@@ -116,7 +116,7 @@ export function SamConversation({
                 and Search Console, and turn it into next steps for this
                 project.
               </p>
-              <p>Ask me anything, or start with one of these:</p>
+              <p>随便问我，或从以下问题开始：</p>
             </div>
           ) : null}
 
@@ -158,7 +158,7 @@ export function SamConversation({
 
           {status === "error" ? (
             <p className="text-sm text-error">
-              Something went wrong. Please try again.
+              出错了，请重试。
             </p>
           ) : null}
 
@@ -184,7 +184,7 @@ export function SamConversation({
           <ChatComposer
             busy={isBusy}
             onSend={sendText}
-            placeholder="Ask SAM to research, analyze, or track anything…"
+            placeholder="让 SAM 研究、分析或追踪任何内容…"
           />
         </div>
       </div>

@@ -65,10 +65,10 @@ export function WelcomeMessage({
       </div>
       <div className="min-w-0 flex-1 space-y-3 pt-0.5 text-sm">
         <div className="space-y-3 text-base-content/80">
-          <p>Hey, I’m Sam — welcome to OpenSEO.</p>
+          <p>你好，我是 Sam —— 欢迎来到 OpenSEO。</p>
           <p>
-            To get full access to OpenSEO, you need to upgrade to the paid plan.
-            But, I’m here if you have any questions.
+            要完整使用 OpenSEO，你需要升级到付费套餐。
+            不过有任何问题都可以问我。
           </p>
           <p>
             You can also{" "}
@@ -78,7 +78,7 @@ export function WelcomeMessage({
               rel="noreferrer"
               className="link link-primary"
             >
-              join the Discord
+              加入 Discord
             </a>{" "}
             or email{" "}
             <a href="mailto:ben@openseo.so" className="link link-primary">
@@ -95,7 +95,7 @@ export function WelcomeMessage({
         </div>
 
         <div className="rounded-box border border-base-300 bg-base-200/50 p-3 text-xs lg:hidden">
-          <p className="font-medium">Want Sam to keep going?</p>
+          <p className="font-medium">想让 Sam 继续吗？</p>
           <p className="mt-0.5 text-base-content/70">
             Upgrade to run keyword research, rank tracking, and site audits on{" "}
             {domain}.
@@ -106,7 +106,7 @@ export function WelcomeMessage({
             disabled={isStartingCheckout}
             onClick={onUpgrade}
           >
-            {isStartingCheckout ? "Redirecting..." : "Upgrade"}
+            {isStartingCheckout ? "跳转中..." : "升级"}
           </button>
           {checkoutError ? (
             <p className="mt-2 text-error">{checkoutError}</p>
@@ -131,9 +131,9 @@ export function UpgradeSidebar({
   onUpgrade: () => void;
 }) {
   const features = [
-    "Keyword research, backlinks, rank tracking & site audits",
+    "关键词研究、反向链接、排名追踪和站点审计",
     "Google Search Console — read-only, no credits, no Google Cloud setup",
-    "Connect Claude, Cursor, Codex & other MCP clients",
+    "连接 Claude、Cursor、Codex 等 MCP 客户端",
     "Top-up credits roll over and never expire",
   ];
   const used = Math.min(questionsUsed, FREE_ONBOARDING_QUESTION_LIMIT);
@@ -146,7 +146,7 @@ export function UpgradeSidebar({
           <Globe className="size-4" />
         </span>
         <div className="min-w-0">
-          <p className="font-medium text-base-content/80">Previewing OpenSEO</p>
+          <p className="font-medium text-base-content/80">正在预览 OpenSEO</p>
           <p className="truncate" title={domain}>
             {domain}
           </p>
@@ -157,11 +157,10 @@ export function UpgradeSidebar({
         <div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-3xl font-semibold tracking-tight">$10</span>
-            <span className="text-sm text-base-content/55">/month</span>
+            <span className="text-sm text-base-content/55">/月</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-base-content/55">
-            Includes $10 of usage credits every month, plus a 30-day money-back
-            guarantee.
+            每月包含 $10 使用额度，并提供 30 天退款保障。
           </p>
         </div>
 
@@ -184,17 +183,17 @@ export function UpgradeSidebar({
             disabled={isStartingCheckout}
             onClick={onUpgrade}
           >
-            {isStartingCheckout ? "Redirecting..." : "Upgrade to continue"}
+            {isStartingCheckout ? "跳转中..." : "升级以继续"}
           </button>
           <p className="text-center text-xs leading-relaxed text-base-content/55">
-            Want advice from other OpenSEO users?{" "}
+            想听听其他 OpenSEO 用户的建议？{" "}
             <a
               href={DISCORD_URL}
               target="_blank"
               rel="noreferrer"
               className="link link-primary"
             >
-              Join the Discord
+              加入 Discord
             </a>
             .
           </p>
@@ -209,7 +208,7 @@ export function UpgradeSidebar({
           />
         </div>
         <p className="text-xs text-base-content/55">
-          {used} of {FREE_ONBOARDING_QUESTION_LIMIT} free questions used
+          已使用 {used} / {FREE_ONBOARDING_QUESTION_LIMIT} 次免费提问
         </p>
       </div>
     </aside>
@@ -228,10 +227,10 @@ export function ChatGate({
     <div className="flex-shrink-0 border-t border-base-300 px-5 py-4">
       <div className="mx-auto w-full max-w-2xl rounded-box border border-primary/30 bg-primary/5 p-4 text-center">
         <p className="text-sm font-medium">
-          That’s all {FREE_ONBOARDING_QUESTION_LIMIT} free questions
+          {FREE_ONBOARDING_QUESTION_LIMIT} 次免费提问已用完
         </p>
         <p className="mx-auto mt-1 max-w-md text-xs text-base-content/70">
-          Upgrade to keep working with Sam and unlock the full OpenSEO app.
+          升级后可继续与 Sam 协作，并解锁完整的 OpenSEO 应用。
         </p>
         <button
           type="button"
@@ -239,10 +238,10 @@ export function ChatGate({
           disabled={isStartingCheckout}
           onClick={onUpgrade}
         >
-          {isStartingCheckout ? "Redirecting..." : "Upgrade to continue"}
+          {isStartingCheckout ? "跳转中..." : "升级以继续"}
         </button>
         <p className="mt-2 text-xs text-base-content/45">
-          30-day money-back guarantee
+          30 天退款保障
         </p>
       </div>
     </div>
@@ -305,7 +304,7 @@ export function ChatComposer({
       />
       <button
         type="submit"
-        aria-label="Send message"
+        aria-label="发送消息"
         disabled={busy || !value.trim()}
         className="btn btn-primary btn-circle btn-sm"
       >

@@ -28,15 +28,15 @@ describe("normalizeDomainInput", () => {
 
   it("rejects a fake TLD before it can reach DataForSEO", () => {
     expect(() => normalizeDomainInput("victorgomez.por", false)).toThrowError(
-      /valid domain/i,
+      /有效域名/,
     );
     // Validation must also run on the includeSubdomains=true path.
     expect(() => normalizeDomainInput("victorgomez.por", true)).toThrowError(
-      /valid domain/i,
+      /有效域名/,
     );
   });
 
   it("rejects empty input", () => {
-    expect(() => normalizeDomainInput("   ", false)).toThrowError(/required/i);
+    expect(() => normalizeDomainInput("   ", false)).toThrowError(/不能为空/);
   });
 });

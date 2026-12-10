@@ -18,29 +18,14 @@ import {
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
 
-/** DataForSEO bills SERPs in pages of 10; depth outside 10-100 is rejected. */
+/**
+ * DataForSEO's `depth` is the number of organic results to return, not the
+ * number of pages — 100 means "the top 100 results" (10 pages), 10 means
+ * "page one only". Values outside 10-100 are rejected, so the UI's page
+ * count (1-10) maps onto this as depth = pages * 10.
+ */
 function clampSerpDepth(depth: number): number {
   return Math.min(100, Math.max(10, depth));
-}
-
-/**
- * Stop crawling SERP pages once the target domain is found — DataForSEO only
- * bills the pages crawled, so a page-1 ranking at depth 20 costs one page
- * instead of two. Matching is restricted to organic results and uses
- * with_subdomains, mirroring buildRankCheckResult exactly: without
- * find_targets_in, a sitelink or PAA mention could stop the crawl before the
- * domain's organic listing and record a false "not ranking".
- */
-function stopCrawlOnTarget(targetDomain: string) {
-  return {
-    stop_crawl_on_match: [
-      new SerpApiStopCrawlOnMatchInfo({
-        match_value: targetDomain,
-        match_type: "with_subdomains",
-      }),
-    ],
-    find_targets_in: ["organic"],
-  };
 }
 
 // Kept as a hand-written schema: the SDK's BaseSerpApiElementItem type omits
@@ -50,6 +35,13 @@ function stopCrawlOnTarget(targetDomain: string) {
 const serpSnapshotItemSchema = z
   .object({
     type: z.string(),
+    // People Also Ask blocks nest their questions under items[].
+    items: z
+      .array(
+        z.object({ title: z.string().nullable().optional() }).passthrough(),
+      )
+      .nullable()
+      .optional(),
     rank_group: z.number().nullable().optional(),
     rank_absolute: z.number().nullable().optional(),
     domain: z.string().nullable().optional(),
@@ -114,6 +106,8 @@ export interface RankCheckResult {
   position: number | null;
   url: string | null;
   serpFeatures: string[];
+  /** The People Also Ask questions Google showed for this query. */
+  paaQuestions: string[];
 }
 
 function buildRankCheckResult(
@@ -127,6 +121,19 @@ function buildRankCheckResult(
     return domain === target || domain.endsWith(`.${target}`);
   });
 
+  // PAA questions live one level down: the block's items[] each carry the
+  // question text. They are real, measured search demand - useful as topic
+  // seeds.
+  const paaQuestions = [
+    ...new Set(
+      items
+        .filter((item) => item.type === "people_also_ask")
+        .flatMap((item) => item.items ?? [])
+        .map((element) => element.title?.trim() ?? "")
+        .filter(Boolean),
+    ),
+  ];
+
   return {
     keywordId: input.keywordId,
     keyword: input.keyword,
@@ -138,6 +145,7 @@ function buildRankCheckResult(
       : null,
     url: organicMatch?.url ?? null,
     serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
+    paaQuestions,
   };
 }
 
@@ -163,7 +171,6 @@ export async function fetchRankCheckSerp(input: {
       device: input.device,
       os: input.device === "desktop" ? "windows" : "android",
       depth,
-      ...stopCrawlOnTarget(input.targetDomain),
     }),
   ]);
 
@@ -228,10 +235,9 @@ export async function postRankCheckTasks(input: {
           os: task.device === "desktop" ? "windows" : "android",
           depth,
           // Queued tasks are billed provisionally at full depth at post time;
-          // task_get later reports the reduced actual cost when the crawl
-          // stopped early. We meter customers on the post-time amount —
-          // collection-time metering is a possible future optimization.
-          ...stopCrawlOnTarget(input.targetDomain),
+          // task_get later reports the settled actual cost. We meter customers
+          // on the post-time amount — collection-time metering is a possible
+          // future optimization.
           // Echoed back on the response entry and task_get; used to map a
           // DataForSEO task id back to our keyword without relying on order.
           tag: `${task.keywordId}:${task.device}`,

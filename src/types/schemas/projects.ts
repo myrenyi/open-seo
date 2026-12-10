@@ -4,13 +4,13 @@ import {
   isSupportedLocationCode,
 } from "@/shared/keyword-locations";
 
-const projectNameField = z
+export const projectNameField = z
   .string()
   .trim()
   .min(1, "Project name is required")
   .max(120);
 
-const projectDomainField = z
+export const projectDomainField = z
   .string()
   .trim()
   .max(255)
@@ -20,13 +20,13 @@ const projectDomainField = z
 // Default market for the project's data calls. The location/language PAIR is
 // validated in the service (an update may change one side and needs the
 // stored row for the other).
-const projectLocationCodeField = z
+export const projectLocationCodeField = z
   .number()
   .int()
   .refine(isSupportedLocationCode, "Unsupported DataForSEO location code")
   .optional();
 
-const projectLanguageCodeField = z
+export const projectLanguageCodeField = z
   .string()
   .refine(isSupportedLanguageCode, "Unsupported language code")
   .optional();
@@ -34,12 +34,12 @@ const projectLanguageCodeField = z
 // A language on its own has no location to validate against, and would force a
 // read of the stored row to resolve. Callers set the market as a pair, or send
 // a location alone and let the service derive its language.
-const hasLocationForLanguage = (input: {
+export const hasLocationForLanguage = (input: {
   locationCode?: number;
   languageCode?: string;
 }) => input.locationCode != null || input.languageCode == null;
 
-const marketPairMessage = {
+export const marketPairMessage = {
   message: "A language requires a location.",
   path: ["languageCode"],
 };
@@ -94,6 +94,18 @@ export const restoreProjectSchema = z.object({
   archivedProjectId: z.string().min(1),
 });
 
+// Permanent delete. Active projects are addressed by `projectId` so the
+// project-scoped middleware still checks org ownership; archived ones use
+// `archivedProjectId` because the middleware 404s on archived project ids.
+export const deleteProjectSchema = z
+  .object({
+    projectId: z.string().min(1).optional(),
+    archivedProjectId: z.string().min(1).optional(),
+  })
+  .refine(
+    (value) => Boolean(value.projectId || value.archivedProjectId),
+    "A project id is required.",
+  );
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type SetProjectDomainInput = z.infer<typeof setProjectDomainSchema>;

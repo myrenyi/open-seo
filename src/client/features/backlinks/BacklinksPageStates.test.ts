@@ -14,6 +14,6 @@ describe("BacklinksErrorState", () => {
 
     expect(markup).toContain("Could not load backlinks");
     expect(markup).toContain("Could not load backlinks data.");
-    expect(markup).toContain("Retry");
+    expect(markup).toContain("重试");
   });
 });

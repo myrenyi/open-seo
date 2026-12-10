@@ -18,219 +18,219 @@ interface AuditIssueDescriptor {
 export const AUDIT_ISSUE_TYPES = {
   "blocked-page": {
     severity: "critical",
-    title: "Crawler was blocked",
+    title: "爬虫被拦截",
     explanation:
-      "The site returned a bot challenge or access denial (e.g. a Cloudflare challenge, 403, or 429) instead of the page. We report this honestly rather than pretending the page is broken — but it means this page could not be audited, and other crawlers like search engines may face similar friction.",
+      "站点返回了机器人验证或拒绝访问（例如 Cloudflare 验证、403 或 429），而不是页面内容。我们如实上报，而不是假装页面损坏 —— 但这意味着该页面无法被审计，搜索引擎等其他爬虫也可能遇到同样的阻碍。",
     howToFix:
-      'If you own this site, allowlist the "OpenSEO-Audit" user agent in your WAF/bot-protection settings (on Cloudflare: a WAF custom rule that skips bot protection when the user agent contains "OpenSEO-Audit"; on some free tiers you may need to relax bot protection). Then re-run the audit.',
+      "如果你拥有该站点，请在 WAF / 机器人防护设置中将 \"OpenSEO-Audit\" 这个 User-Agent 加入白名单（Cloudflare：添加一条 WAF 自定义规则，当 User-Agent 包含 \"OpenSEO-Audit\" 时跳过机器人防护；部分免费套餐可能需要放宽机器人防护强度）。然后重新运行审计。",
   },
   "server-error": {
     severity: "critical",
-    title: "Server error (5xx)",
+    title: "服务器错误（5xx）",
     explanation:
-      "The page returned a 5xx server error. Search engines that repeatedly see server errors will crawl the site less and may drop the page from the index.",
+      "页面返回 5xx 服务器错误。反复遇到服务器错误的搜索引擎会降低抓取频率，并可能把该页面移出索引。",
     howToFix:
-      "Check the server logs for this URL and fix the underlying error. If the page is gone, return a 404/410 or redirect it to a relevant page instead of erroring.",
+      "检查该 URL 的服务器日志并修复根本错误。如果页面已不存在，请返回 404/410 或将其重定向到相关页面，而不是直接报错。",
   },
   "broken-internal-link": {
     severity: "critical",
-    title: "Broken internal link",
+    title: "失效的内部链接",
     explanation:
-      "This page links to an internal URL that returns an error status (4xx/5xx). Broken links waste crawl budget, leak link equity, and frustrate users — they are among the most common and most damaging technical SEO issues.",
+      "本页链接到一个返回错误状态（4xx/5xx）的内部 URL。失效链接会浪费抓取预算、流失链接权重，也会让用户感到困扰 —— 它们是最常见、危害最大的技术 SEO 问题之一。",
     howToFix:
-      "Update the link to point at the correct live URL, or remove it. If the target was moved, prefer linking directly to the new URL rather than relying on a redirect.",
+      "将链接更新为指向正确的可用 URL，或直接移除。如果目标页面只是迁移了位置，建议直接链接到新 URL，而不是依赖重定向。",
   },
   "missing-title": {
     severity: "critical",
-    title: "Missing title tag",
+    title: "缺少 title 标签",
     explanation:
-      "The page has no <title>. The title is the strongest on-page relevance signal and the headline shown in search results; without it search engines generate one themselves, usually badly.",
+      "页面没有 <title>。标题是最强的页面相关性信号，也是搜索结果中展示的标题；缺少标题时搜索引擎会自行生成，通常效果不佳。",
     howToFix:
-      "Add a unique, descriptive <title> of roughly 50–60 characters that includes the page's primary topic.",
+      "添加唯一且描述性强的 <title>，长度约 50–60 个字符，并包含页面的核心主题。",
   },
   "broken-page": {
     severity: "warning",
-    title: "Page returns an error (4xx)",
+    title: "页面返回错误（4xx）",
     explanation:
-      "This crawled URL returned a client error (e.g. 404). If it is referenced from your sitemap or other pages, crawlers keep wasting requests on it.",
+      "抓取该 URL 时返回了客户端错误（例如 404）。如果它仍被站点地图或其他页面引用，爬虫会持续把请求浪费在它身上。",
     howToFix:
-      "If the page should exist, restore it. If it is intentionally gone, remove it from the sitemap and internal links, and consider a 301 redirect to the closest live page.",
+      "如果页面本应存在，请恢复它；如果是有意移除，请从站点地图和内部链接中删除，并考虑用 301 重定向到最接近的有效页面。",
   },
   "duplicate-title": {
     severity: "warning",
-    title: "Duplicate title",
+    title: "标题重复",
     explanation:
-      "Multiple pages share the same title tag. Search engines use titles to differentiate pages; duplicates make pages compete with each other and depress click-through rates.",
+      "多个页面使用了相同的 title 标签。搜索引擎依靠标题区分页面，标题重复会让页面彼此竞争，压低点击率。",
     howToFix:
-      "Write a unique title for each page describing its specific content. For templated pages, include the distinguishing attribute (name, category, location) in the template.",
+      "为每个页面撰写能体现其具体内容的唯一标题。对于模板页面，在模板中带上区分属性（名称、分类、地区）。",
   },
   "duplicate-meta-description": {
     severity: "warning",
-    title: "Duplicate meta description",
+    title: "meta description 重复",
     explanation:
-      "Multiple pages share the same meta description, so search results show identical snippets and users cannot tell the pages apart.",
+      "多个页面使用了相同的 meta description，导致搜索结果展示相同的摘要，用户无法区分这些页面。",
     howToFix:
-      "Write a unique meta description per page, or remove the duplicated one entirely — search engines will generate a snippet from page content, which beats a wrong duplicate.",
+      "为每个页面撰写唯一的 meta description，或者干脆删掉重复的那一条 —— 搜索引擎会从页面内容自动生成摘要，这比错误的重复描述更好。",
   },
   "duplicate-content": {
     severity: "warning",
-    title: "Duplicate page content",
+    title: "页面内容重复",
     explanation:
-      "Two or more URLs serve byte-identical visible text. Search engines pick one version to index and ignore the rest, and ranking signals get split across the duplicates.",
+      "两个或更多 URL 返回完全相同的可见文本。搜索引擎只会收录其中一个版本并忽略其余版本，排名信号也会被这些重复页面分散。",
     howToFix:
-      "Consolidate duplicates: pick the canonical URL, add rel=canonical from the others, and 301-redirect duplicate URLs where possible (common causes: trailing-slash variants, URL parameters, http/https or www variants).",
+      "合并重复页面：选定一个规范 URL，在其余页面上添加 rel=canonical，并对重复 URL 尽量做 301 重定向（常见成因：末尾斜杠差异、URL 参数、http/https 或 www 变体）。",
   },
   "missing-meta-description": {
     severity: "warning",
-    title: "Missing meta description",
+    title: "缺少 meta description",
     explanation:
-      "The page has no meta description. Search engines will assemble a snippet from page text, which is often less compelling and hurts click-through rate.",
+      "页面没有 meta description。搜索引擎会从页面文本拼凑摘要，通常吸引力不足，会影响点击率。",
     howToFix:
-      "Add a meta description of roughly 70–160 characters that summarizes the page and gives a reason to click.",
+      "添加约 70–160 个字符的 meta description，概括页面内容并给出一个点击理由。",
   },
   "missing-h1": {
     severity: "warning",
-    title: "Missing H1 heading",
+    title: "缺少 H1 标题",
     explanation:
-      "The page has no H1. The H1 tells users and search engines what the page is about; pages without one tend to have weaker topical clarity.",
+      "页面没有 H1。H1 告诉用户和搜索引擎这个页面讲什么；缺少 H1 的页面主题聚焦度通常较弱。",
     howToFix:
-      "Add a single H1 that states the page's main topic, consistent with the title tag.",
+      "添加唯一的 H1，说明页面的核心主题，并与 title 标签保持一致。",
   },
   "multiple-h1": {
     severity: "warning",
-    title: "Multiple H1 headings",
+    title: "多个 H1 标题",
     explanation:
-      "The page has more than one H1, which dilutes the main-topic signal and usually indicates a templating mistake (e.g. a logo and a headline both marked up as H1).",
+      "页面存在多个 H1，会稀释主题信号，通常说明模板有误（例如 Logo 和正文标题都被标成了 H1）。",
     howToFix:
-      "Keep one H1 for the page's main heading and demote the others to H2/H3 (or unstyled elements for non-headings like logos).",
+      "只保留一个 H1 作为页面主标题，其余降级为 H2/H3（Logo 之类的非标题元素可改为无样式的元素）。",
   },
   "redirect-chain": {
     severity: "warning",
-    title: "Redirect chain",
+    title: "重定向链",
     explanation:
-      "Reaching the final page requires two or more consecutive redirects. Each hop adds latency, leaks link equity, and burns crawl budget; long chains may not be followed at all.",
+      "到达最终页面需要连续两次或更多重定向。每一跳都会增加延迟、流失链接权重并消耗抓取预算；链条过长时搜索引擎可能直接不跟随。",
     howToFix:
-      "Point the first URL (and any internal links) directly at the final destination so there is at most one redirect.",
+      "让第一个 URL（以及所有内部链接）直接指向最终目标，使跳转最多只有一次。",
   },
   "redirect-loop": {
     severity: "warning",
-    title: "Redirect loop",
+    title: "重定向循环",
     explanation:
-      "This redirect eventually points back to itself, so the URL never resolves. Browsers and crawlers give up with an error.",
+      "该重定向最终又指回自身，URL 永远无法解析。浏览器和爬虫都会报错放弃。",
     howToFix:
-      "Trace the redirect rules for this URL and break the cycle so the chain terminates at a real 200 page.",
+      "追踪该 URL 的重定向规则，打破循环，让跳转链最终落在一个正常的 200 页面上。",
   },
   "canonical-conflict": {
     severity: "warning",
-    title: "Conflicting canonical signals",
+    title: "规范链接信号冲突",
     explanation:
-      "The page declares different canonical URLs in its HTML <link rel=canonical> and its HTTP Link header. When signals conflict, search engines ignore both and choose their own canonical.",
+      "页面在 HTML <link rel=canonical> 与 HTTP Link 头中声明了不同的规范 URL。信号冲突时，搜索引擎会忽略两者并自行选择。",
     howToFix:
-      "Pick one canonical URL and declare it in exactly one place (HTML head is the most common); remove or align the other declaration.",
+      "选定一个规范 URL，并且只在一处声明（最常见的是 HTML head）；删除或对齐另一处声明。",
   },
   "thin-content": {
     severity: "warning",
-    title: "Thin content",
+    title: "内容单薄",
     explanation:
-      "The page has very little visible text. Thin pages rarely rank, can drag down sitewide quality assessments, and (if the site renders client-side) may indicate content invisible to plain-HTML crawlers.",
+      "页面可见文本非常少。内容单薄的页面很难获得排名，还会拉低全站的内容质量评估；如果站点是客户端渲染，也可能意味着普通 HTML 爬虫看不到这些内容。",
     howToFix:
-      "Either expand the page with genuinely useful content, noindex it, or consolidate it into a stronger page. If the content exists but is rendered by JavaScript, ensure it is server-rendered or pre-rendered.",
+      "可以选择：用真正有价值的内容扩充页面、将其设为 noindex，或把它合并到内容更扎实的页面。如果内容存在但由 JavaScript 渲染，请确保它能被服务端渲染或预渲染。",
   },
   "images-missing-alt": {
     severity: "warning",
-    title: "Images missing alt text",
+    title: "图片缺少 alt 文本",
     explanation:
-      "One or more images on the page lack alt attributes. Alt text is an accessibility requirement and the main way search engines understand images.",
+      "页面中有一张或多张图片缺少 alt 属性。alt 文本既是无障碍要求，也是搜索引擎理解图片内容的主要方式。",
     howToFix:
-      'Add descriptive alt text to meaningful images; use an empty alt (alt="") only for purely decorative ones.',
+      "为有意义的图片添加描述性 alt 文本；只有纯装饰性的图片才使用空 alt（alt=\"\"）。",
   },
   "orphan-page": {
     severity: "warning",
-    title: "Orphan page",
+    title: "孤立页面",
     explanation:
-      "No crawled page links to this URL — it was only discoverable via the sitemap. Pages without internal links receive little crawl attention and no internal link equity, and users can't find them by browsing.",
+      "没有任何已抓取页面链接到这个 URL —— 它只能通过站点地图被发现。没有内部链接的页面很少被关注，也无法获得内部链接权重，用户浏览时同样找不到它。",
     howToFix:
-      "Link to this page from relevant pages (navigation, related content, hub pages), or remove it from the sitemap if it shouldn't be indexed.",
+      "从相关页面（导航、相关内容、聚合页）链接到该页面；如果它本就不该被收录，则从站点地图中移除。",
   },
   "no-outgoing-links": {
     severity: "warning",
-    title: "Page has no outgoing links",
+    title: "页面没有出站链接",
     explanation:
-      "The page contains no links at all — a dead end. Link equity that flows into it stops there, crawlers have nowhere to go next, and users have to reach for the back button.",
+      "页面完全没有链接 —— 是一条死路。流入的链接权重到此为止，爬虫无处可去，用户也只能点返回。",
     howToFix:
-      "Add links to related pages, the parent category, or the homepage. If the page's navigation is rendered by JavaScript, make sure it also exists in the server-rendered HTML.",
+      "添加指向相关页面、上级分类或首页的链接。如果页面导航由 JavaScript 渲染，请确保服务端渲染的 HTML 中也存在这些链接。",
   },
   "title-too-long": {
     severity: "info",
-    title: "Title too long",
+    title: "标题过长",
     explanation:
-      "The title exceeds ~60 characters, so search results will truncate it and the ending may be cut off mid-phrase.",
+      "标题超过约 60 个字符，搜索结果中会被截断，结尾可能在词组中间被切掉。",
     howToFix:
-      "Shorten the title to roughly 50–60 characters, front-loading the most important words.",
+      "把标题缩短到约 50–60 个字符，并把最重要的词放在前面。",
   },
   "title-too-short": {
     severity: "info",
-    title: "Title too short",
+    title: "标题过短",
     explanation:
-      "The title is under ~10 characters, which is usually too generic to describe the page or attract clicks.",
+      "标题不足约 10 个字符，通常过于笼统，既描述不了页面也难以吸引点击。",
     howToFix:
-      "Expand the title into a descriptive phrase (roughly 30–60 characters) that states what the page offers.",
+      "把标题扩展成一句描述性短语（约 30–60 个字符），说清页面提供了什么。",
   },
   "meta-description-too-long": {
     severity: "info",
-    title: "Meta description too long",
+    title: "meta description 过长",
     explanation:
-      "The meta description exceeds ~160 characters, so search engines will truncate the snippet.",
+      "meta description 超过约 160 个字符，搜索引擎会截断摘要。",
     howToFix:
-      "Trim the description to roughly 70–160 characters while keeping the core message and call to action.",
+      "把描述精简到约 70–160 个字符，同时保留核心信息与行动号召。",
   },
   "meta-description-too-short": {
     severity: "info",
-    title: "Meta description too short",
+    title: "meta description 过短",
     explanation:
-      "The meta description is under ~70 characters. Short descriptions waste the snippet space search results give you, and search engines often ignore them in favor of text pulled from the page.",
+      "meta description 不足约 70 个字符。描述过短会浪费搜索结果给出的摘要空间，搜索引擎也常常忽略它，转而使用从页面正文抽取的文本。",
     howToFix:
-      "Expand the description to roughly 70–160 characters that summarize the page and give a reason to click.",
+      "把描述扩充到约 70–160 个字符，概括页面内容并给出一个点击理由。",
   },
   "heading-order-skip": {
     severity: "info",
-    title: "Heading levels skip",
+    title: "标题层级跳级",
     explanation:
-      "The heading hierarchy skips levels (e.g. an H4 directly after an H2). This weakens document structure for accessibility tools and content parsing.",
+      "标题层级出现跳级（例如 H2 之后直接是 H4）。这会削弱文档结构，影响无障碍工具和内容解析。",
     howToFix:
-      "Adjust heading levels so they descend one step at a time (H1 → H2 → H3) without skipping.",
+      "调整标题层级，让它们逐级递进（H1 → H2 → H3）而不跳级。",
   },
   "slow-response": {
     severity: "info",
-    title: "Slow server response",
+    title: "服务器响应缓慢",
     explanation:
-      "The HTML response took over 1.5 seconds. Slow time-to-first-byte drags down every downstream performance metric and reduces crawl rate on large sites.",
+      "HTML 响应耗时超过 1.5 秒。首字节时间慢会拖垮后续所有性能指标，并降低大型站点的抓取频率。",
     howToFix:
-      "Investigate server/database time and caching for this route; serving cached or statically generated HTML usually fixes it.",
+      "排查该路由的服务器 / 数据库耗时与缓存；改为提供缓存或静态生成的 HTML 通常即可解决。",
   },
   "noindex-page": {
     severity: "info",
-    title: "Page is noindex",
+    title: "页面被设为 noindex",
     explanation:
-      "The page asks search engines not to index it (via robots meta tag or X-Robots-Tag header). That's often intentional — this is a heads-up, not an error.",
+      "页面通过 robots meta 标签或 X-Robots-Tag 头要求搜索引擎不要收录。这通常是有意为之 —— 这里只是提醒，不是错误。",
     howToFix:
-      "If this page should rank, remove the noindex directive. If it's intentional (admin, thank-you, filter pages), no action is needed.",
+      "如果该页面本应参与排名，请移除 noindex 指令。如果是有意设置（后台、感谢页、筛选页），则无需处理。",
   },
   "canonicalized-page": {
     severity: "info",
-    title: "Canonicalized to another URL",
+    title: "规范链接指向其他 URL",
     explanation:
-      "The page declares a different URL as its canonical, telling search engines to index that URL instead. Fine when intentional (parameter pages, syndication) — a problem if this page was meant to rank.",
+      "页面把另一个 URL 声明为规范链接，等于告诉搜索引擎去收录那个 URL。如果是有意为之（参数页、内容分发）没问题；如果本页本应参与排名，就需要处理。",
     howToFix:
-      "If this page should rank on its own, set its canonical to itself. Otherwise no action is needed.",
+      "如果该页面需要独立参与排名，请把规范链接指向自身；否则无需处理。",
   },
   "deep-page": {
     severity: "info",
-    title: "Page is deep in the site structure",
+    title: "页面在站点结构中层级过深",
     explanation:
-      "The page is 5+ clicks from the homepage. Deep pages get crawled less often and receive less link equity.",
+      "该页面距离首页超过 5 次点击。层级过深的页面被抓取的频率更低，获得的链接权重也更少。",
     howToFix:
-      "Add links from higher-level pages (hubs, category pages, navigation) to flatten the path to this page.",
+      "从更高层级的页面（聚合页、分类页、导航）添加链接，缩短到达该页面的路径。",
   },
 } as const satisfies Record<string, AuditIssueDescriptor>;
 

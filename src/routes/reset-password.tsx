@@ -30,7 +30,7 @@ const resetPasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine((value) => value.password === value.confirmPassword, {
-    message: "Passwords do not match.",
+    message: "两次输入的密码不一致。",
     path: ["confirmPassword"],
   });
 
@@ -49,10 +49,10 @@ function getResetPasswordErrorMessage(error: string | undefined) {
     case "invalid_token":
       return "This reset link is no longer valid. Request a new one to keep going.";
     case "token_expired":
-      return "This reset link has expired. Request a new one to keep going.";
+      return "该重置链接已过期，请重新申请一个。";
     default:
       return error
-        ? "This reset link can't be used anymore. Request a new one and try again."
+        ? "该重置链接已无法使用，请重新申请一个再试。"
         : null;
   }
 }
@@ -70,31 +70,31 @@ function getResetPasswordPageCopy({
 }) {
   if (!isHostedMode) {
     return {
-      title: "Reset password",
-      helperText: "Password reset isn't available right now.",
+      title: "重置密码",
+      helperText: "当前暂不支持密码重置。",
     };
   }
 
   if (isComplete) {
     return {
-      title: "Password updated",
+      title: "密码已更新",
       helperText:
-        "Your password has been updated. Sign in with your new password.",
+        "你的密码已更新，请使用新密码登录。",
     };
   }
 
   if (routeError || !hasToken) {
     return {
-      title: "Reset link expired",
+      title: "重置链接已过期",
       helperText:
         routeError ||
-        "This reset link is no longer valid. Request a new one to keep going.",
+        "该重置链接已失效，请重新申请一个。",
     };
   }
 
   return {
-    title: "Reset password",
-    helperText: "Choose a new password for your account.",
+    title: "重置密码",
+    helperText: "为你的账号设置一个新密码。",
   };
 }
 
@@ -116,7 +116,7 @@ function ResetPasswordPage() {
       if (!token) {
         formApi.setErrorMap({
           onSubmit: {
-            form: "This reset link is no longer valid. Request a new one and try again.",
+            form: "该重置链接已失效，请重新申请一个再试。",
             fields: {},
           },
         });
@@ -132,7 +132,7 @@ function ResetPasswordPage() {
         if (result.error) {
           formApi.setErrorMap({
             onSubmit: {
-              form: "This reset link is no longer valid. Request a new one and try again.",
+              form: "该重置链接已失效，请重新申请一个再试。",
               fields: {},
             },
           });
@@ -141,7 +141,7 @@ function ResetPasswordPage() {
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "We couldn't update your password right now. Please try again.",
+            form: "暂时无法更新密码，请稍后重试。",
             fields: {},
           },
         });
@@ -178,7 +178,7 @@ function ResetPasswordPage() {
                     search={getSignInSearch(redirectTo)}
                     className="text-base-content/50 hover:text-base-content transition-colors"
                   >
-                    Sign in
+                    登录
                   </Link>
                 </p>
               }
@@ -192,7 +192,7 @@ function ResetPasswordPage() {
                   }
                   className="btn btn-soft w-full"
                 >
-                  Continue to sign in
+                  前往登录
                 </a>
               ) : routeError || !token ? (
                 <Link
@@ -200,7 +200,7 @@ function ResetPasswordPage() {
                   search={getSignInSearch(redirectTo)}
                   className="btn btn-soft w-full"
                 >
-                  Request a new reset link
+                  重新申请重置链接
                 </Link>
               ) : (
                 <form
@@ -219,7 +219,7 @@ function ResetPasswordPage() {
                           <input
                             type="password"
                             className="input input-bordered w-full"
-                            placeholder="New password..."
+                            placeholder="新密码..."
                             value={field.state.value}
                             onChange={(event) =>
                               field.handleChange(event.target.value)
@@ -246,7 +246,7 @@ function ResetPasswordPage() {
                           <input
                             type="password"
                             className="input input-bordered w-full"
-                            placeholder="Confirm new password..."
+                            placeholder="确认新密码..."
                             value={field.state.value}
                             onChange={(event) =>
                               field.handleChange(event.target.value)
@@ -271,7 +271,7 @@ function ResetPasswordPage() {
                     className="btn btn-soft w-full"
                     disabled={isSubmitting}
                   >
-                    {isSubmitting ? "Updating password..." : "Update password"}
+                    {isSubmitting ? "更新中..." : "更新密码"}
                   </button>
                 </form>
               )}

@@ -15,9 +15,9 @@ export function buildSummaryStats(data: BacklinksOverviewData | undefined) {
 
   return [
     {
-      label: "Backlinks",
+      label: "反向链接",
       value: formatNumber(data.summary.backlinks),
-      description: "Total links pointing to this site or page.",
+      description: "指向此网站或页面的链接总数。",
     },
     {
       label: "Referring Domains",
@@ -25,7 +25,7 @@ export function buildSummaryStats(data: BacklinksOverviewData | undefined) {
       description: "Unique domains linking to this site or page.",
     },
     {
-      label: "Referring Pages",
+      label: "引荐页面",
       value: formatNumber(data.summary.referringPages),
       description: "Unique pages linking to this site or page.",
     },
@@ -35,17 +35,17 @@ export function buildSummaryStats(data: BacklinksOverviewData | undefined) {
       description: "DataForSEO's 0-100 authority score.",
     },
     {
-      label: "Backlink Spam Score",
+      label: "反向链接垃圾分",
       value: formatDecimal(data.summary.backlinksSpamScore),
       description: "Estimated spam risk of links pointing here.",
     },
     {
-      label: "Broken Backlinks",
+      label: "已失效的反向链接",
       value: formatNumber(data.summary.brokenBacklinks),
       description: "Links pointing to broken pages here.",
     },
     {
-      label: "Broken Pages",
+      label: "已失效的页面",
       value: formatNumber(data.summary.brokenPages),
       description: "Broken pages here that still have backlinks.",
     },

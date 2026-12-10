@@ -25,21 +25,21 @@ import { z } from "zod";
 const signUpSchema = z
   .object({
     name: z.string().trim(),
-    email: z.string().trim().email("Enter a valid email address."),
+    email: z.string().trim().email("请输入有效的邮箱地址。"),
     password: z
       .string()
       .min(
         HOSTED_PASSWORD_MIN_LENGTH,
-        `Password must be at least ${HOSTED_PASSWORD_MIN_LENGTH} characters.`,
+        `密码长度不能少于 ${HOSTED_PASSWORD_MIN_LENGTH} 个字符。`,
       )
       .max(
         HOSTED_PASSWORD_MAX_LENGTH,
-        `Password must be at most ${HOSTED_PASSWORD_MAX_LENGTH} characters.`,
+        `密码长度不能超过 ${HOSTED_PASSWORD_MAX_LENGTH} 个字符。`,
       ),
     confirmPassword: z.string(),
   })
   .refine((value) => value.password === value.confirmPassword, {
-    message: "Passwords do not match.",
+    message: "两次输入的密码不一致。",
     path: ["confirmPassword"],
   });
 
@@ -75,7 +75,7 @@ function SignUpPage() {
       if (isTurnstileEnabled && !captchaToken) {
         formApi.setErrorMap({
           onSubmit: {
-            form: "Please complete the captcha to continue.",
+            form: "请先完成人机验证。",
             fields: {},
           },
         });
@@ -87,7 +87,7 @@ function SignUpPage() {
           redirect_to: redirectTo,
         });
         const resolvedName =
-          value.name.trim() || email.split("@")[0] || "OpenSEO User";
+          value.name.trim() || email.split("@")[0] || "OpenSEO 用户";
         const verificationCallbackURL = new URL(
           "/verify-email",
           window.location.origin,
@@ -121,7 +121,7 @@ function SignUpPage() {
           if (isTurnstileEnabled) captcha.reset();
           formApi.setErrorMap({
             onSubmit: {
-              form: result.error.message || "Unable to create account.",
+              form: result.error.message || "账号创建失败。",
               fields: {},
             },
           });
@@ -140,7 +140,7 @@ function SignUpPage() {
         if (isTurnstileEnabled) captcha.reset();
         formApi.setErrorMap({
           onSubmit: {
-            form: "Unable to create account right now. Please try again.",
+            form: "暂时无法创建账号，请稍后重试。",
             fields: {},
           },
         });
@@ -150,7 +150,7 @@ function SignUpPage() {
 
   return (
     <AuthPageCard
-      title="Create your account"
+      title="创建账号"
       footer={
         isHostedMode ? (
           showEmailForm ? (
@@ -162,40 +162,40 @@ function SignUpPage() {
                 google.clearError();
               }}
             >
-              Back to signup
+              返回注册方式选择
             </button>
           ) : (
             <div className="space-y-4">
               <p className="text-sm leading-relaxed text-base-content/60">
-                By signing up, you agree to our{" "}
+                注册即表示你同意我们的{" "}
                 <a
                   href="https://openseo.so/terms-and-conditions"
                   target="_blank"
                   rel="noreferrer"
                   className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
                 >
-                  Terms
+                  服务条款
                 </a>{" "}
-                and{" "}
+                和{" "}
                 <a
                   href="https://openseo.so/privacy"
                   target="_blank"
                   rel="noreferrer"
                   className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
                 >
-                  Privacy Policy
+                  隐私政策
                 </a>
-                .
+                。
               </p>
 
               <p className="text-sm text-base-content/50">
-                Already have an account?{" "}
+                已经有账号了？{" "}
                 <Link
                   to="/sign-in"
                   search={getSignInSearch(redirectTo)}
                   className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
                 >
-                  Sign in
+                  登录
                 </Link>
               </p>
             </div>
@@ -206,7 +206,7 @@ function SignUpPage() {
       {!showEmailForm ? (
         <>
           <AuthMethodChooser
-            googleLabel="Continue with Google"
+            googleLabel="使用 Google 继续"
             disabled={!isHostedMode}
             isBusy={google.isStarting}
             onContinueWithGoogle={() => {
@@ -238,7 +238,7 @@ function SignUpPage() {
                   <input
                     type="text"
                     className="input input-bordered w-full"
-                    placeholder="Name (optional)..."
+                    placeholder="名称（可选）..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     autoComplete="name"
@@ -261,7 +261,7 @@ function SignUpPage() {
                   <input
                     type="email"
                     className="input input-bordered w-full"
-                    placeholder="Email address..."
+                    placeholder="邮箱地址..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     autoComplete="email"
@@ -285,7 +285,7 @@ function SignUpPage() {
                   <input
                     type="password"
                     className="input input-bordered w-full"
-                    placeholder="Password..."
+                    placeholder="密码..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     autoComplete="new-password"
@@ -311,7 +311,7 @@ function SignUpPage() {
                   <input
                     type="password"
                     className="input input-bordered w-full"
-                    placeholder="Confirm password..."
+                    placeholder="确认密码..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     autoComplete="new-password"
@@ -356,7 +356,7 @@ function SignUpPage() {
                       (isTurnstileEnabled && !captcha.hasToken)
                     }
                   >
-                    {isSubmitting ? "Creating account..." : "Create account"}
+                    {isSubmitting ? "创建中..." : "创建账号"}
                   </button>
                 </>
               );
@@ -396,12 +396,12 @@ function useGoogleSignUp({
 
       if (result.error) {
         setError(
-          result.error.message || "Google sign up is not available right now.",
+          result.error.message || "暂时无法使用 Google 注册。",
         );
         setIsStarting(false);
       }
     } catch {
-      setError("Google sign up is not available right now.");
+      setError("暂时无法使用 Google 注册。");
       setIsStarting(false);
     }
   };

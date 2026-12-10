@@ -302,6 +302,20 @@
       "when": 1787099999115,
       "tag": "0042_project_memory",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1793066642722,
+      "tag": "0043_nosy_pride",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1793068968915,
+      "tag": "0044_keen_gambit",
+      "breakpoints": true
     }
   ]
 }

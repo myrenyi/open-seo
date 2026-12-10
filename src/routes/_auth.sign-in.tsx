@@ -14,8 +14,8 @@ import { getSignInSearch, getVerifyEmailSearch } from "@/lib/auth-redirect";
 import { z } from "zod";
 
 const signInSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
+  email: z.string().trim().email("请输入有效的邮箱地址。"),
+  password: z.string().min(1, "请输入密码。"),
 });
 
 export const Route = createFileRoute("/_auth/sign-in")({
@@ -79,14 +79,14 @@ function SignInPage() {
 
         formApi.setErrorMap({
           onSubmit: {
-            form: result.error.message || "We couldn't sign you in.",
+            form: result.error.message || "登录失败。",
             fields: {},
           },
         });
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "Unable to sign in right now. Please try again.",
+            form: "暂时无法登录，请稍后重试。",
             fields: {},
           },
         });
@@ -109,19 +109,19 @@ function SignInPage() {
 
       if (result.error) {
         setSocialError(
-          result.error.message || "Google sign in is not available right now.",
+          result.error.message || "暂时无法使用 Google 登录。",
         );
         setIsStartingGoogle(false);
       }
     } catch {
-      setSocialError("Google sign in is not available right now.");
+      setSocialError("暂时无法使用 Google 登录。");
       setIsStartingGoogle(false);
     }
   }
 
   return (
     <AuthPageCard
-      title="Sign in"
+      title="登录"
       footer={
         isHostedMode ? (
           <div
@@ -137,7 +137,7 @@ function SignInPage() {
                 search={getSignInSearch(redirectTo)}
                 className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
               >
-                Forgot password?
+                忘记密码？
               </Link>
             ) : null}
             <Link
@@ -145,7 +145,7 @@ function SignInPage() {
               search={getSignInSearch(redirectTo)}
               className="text-base-content underline underline-offset-2 hover:text-base-content/80 transition-colors"
             >
-              Create account
+              创建账号
             </Link>
           </div>
         ) : null
@@ -154,7 +154,7 @@ function SignInPage() {
       {!showEmailForm ? (
         <>
           <AuthMethodChooser
-            googleLabel="Continue with Google"
+            googleLabel="使用 Google 继续"
             disabled={!isHostedMode}
             isBusy={isStartingGoogle}
             onContinueWithGoogle={() => {
@@ -186,7 +186,7 @@ function SignInPage() {
                   <input
                     type="email"
                     className="input input-bordered w-full"
-                    placeholder="Email address..."
+                    placeholder="邮箱地址..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     autoComplete="email"
@@ -210,7 +210,7 @@ function SignInPage() {
                   <input
                     type="password"
                     className="input input-bordered w-full"
-                    placeholder="Password..."
+                    placeholder="密码..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     autoComplete="current-password"
@@ -242,7 +242,7 @@ function SignInPage() {
                     className="btn btn-soft w-full"
                     disabled={!isHostedMode || isSubmitting}
                   >
-                    {isSubmitting ? "Signing in..." : "Sign in"}
+                    {isSubmitting ? "登录中..." : "登录"}
                   </button>
                 </>
               );

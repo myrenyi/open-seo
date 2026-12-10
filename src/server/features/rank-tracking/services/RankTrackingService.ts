@@ -16,6 +16,7 @@ import type {
 } from "@/types/schemas/rank-tracking";
 import {
   beginRankCheckRun,
+  failRunIfActive,
   reconcileActiveRankCheckRun,
 } from "./rankCheckRunGuards";
 import {
@@ -187,11 +188,34 @@ async function triggerCheck(input: {
 
   await requireRankCheckAccess(input.billingCustomer.organizationId);
 
+  // A dev-server restart leaves the previous run's workflow instance behind in
+  // the database but kills the process that would have finished it. Such a run
+  // sits at 0/N forever AND holds the one-active-run slot for the config, so
+  // every later check is rejected. Detect it and release the slot. Failing to
+  // clean up must not block the check the user actually asked for.
+  try {
+    const activeRun = await RankTrackingRepository.getActiveRunForConfig(
+      config.id,
+    );
+    if (activeRun) {
+      const stale = await reconcileActiveRankCheckRun(activeRun);
+      if (stale) {
+        await failRunIfActive(
+          activeRun.id,
+          stale.errorMessage ?? "The previous check did not survive a restart.",
+          activeRun,
+        );
+      }
+    }
+  } catch (error) {
+    console.error("[rank-tracking] stale run cleanup failed:", error);
+  }
+
   const keywords = await RankTrackingRepository.getKeywordsForConfig(config.id);
   if (keywords.length === 0) {
     throw new AppError(
       "INTERNAL_ERROR",
-      "No keywords to track. Add keywords to this domain first.",
+      "暂无需要追踪的关键词，请先为该域名添加关键词。",
     );
   }
 
@@ -320,10 +344,7 @@ async function getTracker(configId: string, projectId: string) {
 async function requireRankCheckAccess(organizationId: string) {
   if (!(await isHostedServerAuthMode())) return;
   if (await customerHasPaidPlan(organizationId)) return;
-  throw new AppError(
-    "PAYMENT_REQUIRED",
-    "Upgrade to the paid plan to run rank checks",
-  );
+  throw new AppError("PAYMENT_REQUIRED", "升级到付费套餐后才能运行排名检查");
 }
 
 // ---------------------------------------------------------------------------
@@ -341,7 +362,7 @@ async function getValidatedConfig(configId: string, projectId: string) {
   return config;
 }
 
-function normalizeDomain(domain: string): string {
+export function normalizeDomain(domain: string): string {
   let d = domain.trim().toLowerCase();
   // Strip protocol
   d = d.replace(/^https?:\/\//, "");
@@ -352,7 +373,7 @@ function normalizeDomain(domain: string): string {
   // Strip www. prefix
   d = d.replace(/^www\./, "");
   if (!d) {
-    throw new AppError("INTERNAL_ERROR", "Invalid domain");
+    throw new AppError("INTERNAL_ERROR", "域名无效");
   }
   return d;
 }

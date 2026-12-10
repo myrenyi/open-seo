@@ -27,7 +27,7 @@ function ProjectIntegrationsRoute() {
           projectId={projectId}
           heading={
             <h2 className="text-sm font-medium text-base-content/50">
-              Analytics
+              分析
             </h2>
           }
         />

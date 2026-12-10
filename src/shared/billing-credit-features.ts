@@ -11,17 +11,17 @@ export type CreditFeature =
   | "agent";
 
 const CREDIT_FEATURE_LABELS: Record<string, string> = {
-  keyword_research: "Keyword Research",
-  domain_overview: "Domain Overview",
-  backlinks: "Backlinks",
-  site_audit: "Site Audit",
-  rank_tracking: "Rank Tracking",
-  ai_citations: "AI Citations",
-  ai_prompt_responses: "AI Prompt Responses",
-  ai_search: "AI Search",
-  local_seo: "Local SEO",
-  onboarding: "Onboarding",
-  agent: "SAM Agent",
+  keyword_research: "关键词研究",
+  domain_overview: "域名概览",
+  backlinks: "反向链接",
+  site_audit: "站点审计",
+  rank_tracking: "排名追踪",
+  ai_citations: "AI 引用",
+  ai_prompt_responses: "AI 提示词回复",
+  ai_search: "AI 搜索",
+  local_seo: "本地 SEO",
+  onboarding: "新手引导",
+  agent: "SAM 智能体",
 };
 
 /**
@@ -73,5 +73,5 @@ export function mapDataforseoPathToCreditFeature(
 }
 
 export function creditFeatureLabel(key: string) {
-  return CREDIT_FEATURE_LABELS[key] ?? "Other";
+  return CREDIT_FEATURE_LABELS[key] ?? "其他";
 }

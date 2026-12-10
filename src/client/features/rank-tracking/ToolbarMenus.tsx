@@ -103,13 +103,13 @@ export function MoreMenu({
   return (
     <ToolbarMenu
       icon={<MoreHorizontal className="size-4" />}
-      title="More actions"
+      title="更多操作"
     >
       {!checkDisabled && (
         <MenuItem
           icon={<Play className="size-3.5" />}
-          label={checkBusy ? "Running..." : "Check rankings"}
-          description="Fetch current Google positions"
+          label={checkBusy ? "运行中..." : "检查排名"}
+          description="获取当前的 Google 排名"
           onClick={onCheckNow}
           disabled={checkBusy}
         />
@@ -120,8 +120,8 @@ export function MoreMenu({
             className={`size-3.5 ${metricsRefreshing ? "animate-spin" : ""}`}
           />
         }
-        label={metricsRefreshing ? "Refreshing..." : "Update keyword stats"}
-        description="Volume, difficulty & CPC — not rankings"
+        label={metricsRefreshing ? "刷新中..." : "更新关键词统计"}
+        description="搜索量、难度与 CPC —— 不含排名"
         onClick={onRefreshMetrics}
         disabled={metricsRefreshing || !hasData}
       />
@@ -141,22 +141,22 @@ export function ExportMenu({
   hasData: boolean;
 }) {
   return (
-    <ToolbarMenu label="Export" icon={<Download className="size-3.5" />}>
+    <ToolbarMenu label="导出" icon={<Download className="size-3.5" />}>
       <MenuItem
         icon={<Sheet className="size-3.5" />}
-        label="Export to Sheets"
+        label="导出到表格"
         onClick={onExportToSheets}
         disabled={!hasData}
       />
       <MenuItem
         icon={<FileDown className="size-3.5" />}
-        label="Export CSV"
+        label="导出 CSV"
         onClick={onExport}
         disabled={!hasData}
       />
       <MenuItem
         icon={<Copy className="size-3.5" />}
-        label="Copy keywords"
+        label="复制关键词"
         onClick={onCopyKeywords}
         disabled={!hasData}
       />

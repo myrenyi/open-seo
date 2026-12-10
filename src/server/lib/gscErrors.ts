@@ -21,7 +21,7 @@ export class GscTokenError extends Error {
 
 export class GscNotConnectedError extends Error {
   constructor(public readonly projectId: string) {
-    super("Search Console is not connected for this project");
+    super("该项目尚未连接 Search Console");
     this.name = "GscNotConnectedError";
   }
 }

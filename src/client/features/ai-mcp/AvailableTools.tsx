@@ -11,163 +11,163 @@ type ToolCategory = {
 
 const toolCategories: ToolCategory[] = [
   {
-    label: "Project Context",
+    label: "项目上下文",
     tools: [
       {
         name: "get_project_context",
-        title: "Get project context",
+        title: "读取项目上下文",
         description:
-          "Read your project's goals, positioning, competitors, and key pages.",
+          "查看项目的目标、定位、竞争对手与核心页面。",
       },
       {
         name: "update_project_context",
-        title: "Update project context",
+        title: "更新项目上下文",
         description:
-          "Save what an agent learned back to your shared project context.",
+          "把智能体学到的信息写回共享的项目上下文。",
       },
     ],
   },
   {
-    label: "Keywords",
+    label: "关键词",
     tools: [
       {
         name: "research_keywords",
-        title: "Research keywords",
-        description: "Get keyword ideas with volume, difficulty, and CPC.",
+        title: "研究关键词",
+        description: "获取包含搜索量、难度和 CPC 的关键词创意。",
       },
       {
         name: "get_rank_tracker",
-        title: "Get rank tracking positions",
-        description: "Read tracked keyword positions.",
+        title: "获取排名追踪数据",
+        description: "查看已追踪关键词的排名。",
       },
       {
         name: "create_rank_tracker",
-        title: "Create a rank tracker",
-        description: "Configure a domain for rank tracking.",
+        title: "创建排名追踪",
+        description: "为某个域名配置排名追踪。",
       },
       {
         name: "add_rank_tracking_keywords",
-        title: "Add tracked keywords",
-        description: "Add keywords to an existing rank tracker.",
+        title: "添加追踪关键词",
+        description: "向已有的排名追踪任务添加关键词。",
       },
       {
         name: "remove_rank_tracking_keywords",
-        title: "Remove tracked keywords",
-        description: "Stop tracking selected keyword IDs.",
+        title: "移除追踪关键词",
+        description: "停止追踪选中的关键词 ID。",
       },
       {
         name: "estimate_rank_tracker_cost",
-        title: "Estimate rank check cost",
-        description: "Preview the cost of an explicit rank check.",
+        title: "预估排名检查费用",
+        description: "预览一次手动排名检查所需的积分。",
       },
       {
         name: "run_rank_tracker",
-        title: "Run a rank check",
-        description: "Check a tracker's current positions now.",
+        title: "执行排名检查",
+        description: "立即检查某个追踪任务的当前排名。",
       },
       {
         name: "get_keyword_metrics",
-        title: "Get keyword metrics",
+        title: "获取关键词指标",
         description:
-          "Volume, difficulty, intent, CPC, and trends for any keyword list.",
+          "获取任意关键词列表的搜索量、难度、意图、CPC 与趋势。",
       },
       {
         name: "list_saved_keywords",
-        title: "Get saved keywords",
-        description: "Pull your saved keyword lists.",
+        title: "获取已保存关键词",
+        description: "读取你保存的关键词列表。",
       },
       {
         name: "save_keywords",
-        title: "Save keywords",
-        description: "Save keywords back to OpenSEO.",
+        title: "保存关键词",
+        description: "把关键词保存回 OpenSEO。",
       },
     ],
   },
   {
-    label: "Competitive Research",
+    label: "竞品研究",
     tools: [
       {
         name: "get_serp_results",
-        title: "Get SERP results",
-        description: "See live Google results for a keyword.",
+        title: "获取 SERP 结果",
+        description: "查看某个关键词的 Google 实时搜索结果。",
       },
       {
         name: "find_serp_competitors",
-        title: "Find SERP competitors",
-        description: "Compare domains across a keyword set.",
+        title: "查找 SERP 竞争对手",
+        description: "对比一组关键词下各域名的表现。",
       },
       {
         name: "get_ranked_keywords",
-        title: "Get ranked keywords",
-        description: "Find exact keyword, page, and rank rows.",
+        title: "获取已排名关键词",
+        description: "查找具体的关键词、页面与排名记录。",
       },
       {
         name: "get_domain_overview",
-        title: "Get domain overview",
-        description: "Summarize a domain's organic footprint.",
+        title: "获取域名概览",
+        description: "汇总某个域名的自然搜索表现。",
       },
       {
         name: "get_domain_keyword_suggestions",
-        title: "Get domain keywords",
-        description: "Find keywords a domain already ranks for.",
+        title: "获取域名关键词",
+        description: "查找某个域名已有排名的关键词。",
       },
       {
         name: "get_backlinks_overview",
-        title: "Get backlinks overview",
-        description: "Check backlink and referring-domain stats.",
+        title: "获取反向链接概览",
+        description: "查看反向链接与引用域名统计。",
       },
       {
         name: "get_backlinks_profile",
-        title: "Get backlinks profile",
-        description: "Fetch paginated link-level backlink rows.",
+        title: "获取反向链接明细",
+        description: "分页获取链接级别的反向链接记录。",
       },
     ],
   },
   {
-    label: "Local Business",
+    label: "本地商家",
     tools: [
       {
         name: "search_local_businesses",
-        title: "Search local businesses",
-        description: "Find local business candidates near a coordinate.",
+        title: "搜索本地商家",
+        description: "查找指定坐标附近的本地商家。",
       },
       {
         name: "get_local_serp_results",
-        title: "Get local SERP results",
-        description: "Fetch one Maps or Local Finder result set.",
+        title: "获取本地搜索结果",
+        description: "获取一组 Google 地图或本地搜索结果。",
       },
       {
         name: "get_google_business_questions",
-        title: "Get business questions",
-        description: "Read Google Business Profile Q&A rows.",
+        title: "获取商家问答",
+        description: "读取 Google 商家资料中的问答记录。",
       },
       {
         name: "get_business_profile",
-        title: "Get business profile",
+        title: "获取商家资料",
         description:
-          "Audit a Google Business Profile's categories, rating, hours, and claim status.",
+          "查看 Google 商家资料的分类、评分、营业时间与认领状态。",
       },
       {
         name: "get_business_reviews",
-        title: "Get business reviews",
+        title: "获取商家评价",
         description:
-          "Collect Google reviews, including owner replies and other-site sources.",
+          "收集 Google 评价，含商家回复与其他站点来源。",
       },
       {
         name: "get_business_updates",
-        title: "Get business updates",
-        description: "Check posting activity on a Google Business Profile.",
+        title: "获取商家动态",
+        description: "查看 Google 商家资料的发布动态。",
       },
       {
         name: "list_business_categories",
-        title: "List business categories",
-        description: "Find valid Google Business category slugs.",
+        title: "获取商家分类列表",
+        description: "查找有效的 Google 商家分类标识。",
       },
       {
         name: "get_local_rank_grid",
-        title: "Get local rank grid",
+        title: "获取本地排名网格",
         description:
-          "Check Google Maps rank at each point of a grid around a business.",
+          "检查商家周边网格各点位的 Google 地图排名。",
       },
     ],
   },
@@ -176,15 +176,15 @@ const toolCategories: ToolCategory[] = [
     tools: [
       {
         name: "get_search_console_performance",
-        title: "Get Search Console performance",
+        title: "获取 Search Console 数据",
         description:
-          "Read clicks, impressions, CTR, and position from Search Console.",
+          "读取 Search Console 的点击量、展示量、点击率与平均排名。",
       },
       {
         name: "inspect_urls",
-        title: "Inspect URLs",
+        title: "检查 URL",
         description:
-          "Check index status, crawl, and canonical for up to 10 URLs.",
+          "检查最多 10 个 URL 的收录状态、抓取与规范链接。",
       },
     ],
   },
@@ -193,60 +193,60 @@ const toolCategories: ToolCategory[] = [
     tools: [
       {
         name: "get_google_analytics_organic_overview",
-        title: "Get organic overview",
+        title: "获取自然流量概览",
         description:
-          "Compare top-line organic performance with the previous period.",
+          "对比自然搜索的整体表现与上一周期。",
       },
       {
         name: "get_google_analytics_organic_landing_pages",
-        title: "Get organic landing pages",
+        title: "获取自然流量落地页",
         description:
-          "Read organic sessions, engagement, key events, and revenue by landing page.",
+          "按落地页查看自然搜索会话、互动、关键事件与收入。",
       },
       {
         name: "get_google_analytics_page_performance",
-        title: "Get page performance",
-        description: "Read page views, users, engagement time, and key events.",
+        title: "获取页面表现",
+        description: "查看浏览量、用户数、互动时长与关键事件。",
       },
       {
         name: "get_google_analytics_key_events",
-        title: "Get key events",
-        description: "Read key-event outcomes by event or landing page.",
+        title: "获取关键事件",
+        description: "按事件或落地页查看关键事件结果。",
       },
       {
         name: "get_search_opportunities",
-        title: "Get search opportunities",
+        title: "获取搜索机会",
         description:
-          "Join Search Console demand with Analytics outcomes to prioritize pages.",
+          "结合 Search Console 的搜索需求与 Analytics 结果，找出优先优化的页面。",
       },
       {
         name: "get_google_analytics_traffic_acquisition",
-        title: "Get traffic acquisition",
+        title: "获取流量来源",
         description:
-          "Compare channels, source/medium, or campaigns using session outcomes.",
+          "通过会话结果对比渠道、来源/媒介或广告系列。",
       },
       {
         name: "get_google_analytics_measurement_health",
-        title: "Check measurement health",
+        title: "检查埋点健康度",
         description:
-          "Inspect streams, enhanced measurement, key events, and custom definitions.",
+          "查看数据流、增强型测量、关键事件与自定义定义。",
       },
       {
         name: "get_google_analytics_ecommerce_performance",
-        title: "Get ecommerce performance",
+        title: "获取电商表现",
         description:
-          "Read product-funnel or landing-page transaction performance.",
+          "查看商品漏斗或落地页的交易表现。",
       },
       {
         name: "get_google_analytics_site_search",
-        title: "Get site search",
-        description: "Read measured internal search terms and outcomes.",
+        title: "获取站内搜索",
+        description: "查看已统计的站内搜索词与结果。",
       },
       {
         name: "get_google_analytics_audience_breakdown",
-        title: "Get audience breakdown",
+        title: "获取受众构成",
         description:
-          "Compare device, country, or new-versus-returning audiences.",
+          "对比设备、国家或新老用户构成。",
       },
     ],
   },

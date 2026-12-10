@@ -6,17 +6,17 @@ import type { DashboardActivation } from "@/server/features/dashboard/services/D
 import { dismissDashboardMcpCard } from "@/serverFunctions/dashboard";
 
 function firstPrompts(domain: string | null): string[] {
-  const site = domain ?? "my site";
+  const site = domain ?? "我的网站";
   return [
-    `Review ${site}. Ideas for what keywords we could target? Use OpenSEO`,
-    "Research my competitors top pages and keywords and tell me what's working. Use OpenSEO",
+    `帮我看看 ${site}。有哪些值得布局的关键词？请使用 OpenSEO`,
+    "调研我的竞争对手的热门页面和关键词，告诉我哪些做法有效。请使用 OpenSEO",
   ];
 }
 
 /**
  * The MCP activation card. Pitches the agent workflow and links to the
  * AI & MCP page for setup; disappears for good after the org's first
- * external tool call (or an explicit "I already connected").
+ * external tool call (or an explicit "我已连接").
  */
 export function McpConnectCard({
   projectId,
@@ -44,12 +44,12 @@ export function McpConnectCard({
     <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
       <div className="flex items-center justify-between gap-4 px-5 py-4">
         <h2 className="text-base font-semibold leading-tight">
-          Connect your AI agent
+          连接您的 AI 助手
         </h2>
         <div className="flex items-center gap-2">
           {connected ? (
             <span className="badge badge-success badge-outline badge-sm">
-              Connected
+              已连接
             </span>
           ) : null}
           <button
@@ -61,7 +61,7 @@ export function McpConnectCard({
               dismissMutation.mutate();
             }}
           >
-            I already connected
+            我已连接
           </button>
         </div>
       </div>
@@ -69,7 +69,7 @@ export function McpConnectCard({
         {connected ? (
           <>
             <p className="text-sm text-base-content/70">
-              Your agent is connected. Try asking it:
+              您的助手已连接。试着问它：
             </p>
             <ul className="space-y-2">
               {firstPrompts(activation.domain).map((prompt) => (
@@ -82,7 +82,7 @@ export function McpConnectCard({
                   </span>
                   <CopyButton
                     value={prompt}
-                    successMessage="Prompt copied"
+                    successMessage="提示词已复制"
                     iconOnly
                     onCopy={() =>
                       captureClientEvent("dashboard:mcp_prompt_copy")
@@ -92,23 +92,20 @@ export function McpConnectCard({
               ))}
             </ul>
             <p className="text-xs text-base-content/50">
-              Waiting for your first call — this card disappears once your agent
-              talks to OpenSEO.
+              等待您的第一次调用 —— 当助手与 OpenSEO 通信后，这张卡片会自动消失。
             </p>
           </>
         ) : (
           <>
             <div className="space-y-2 text-sm text-base-content/70">
               <p>
-                OpenSEO is designed to give your AI agent the data it needs to
-                build a great SEO strategy and help you execute it.
+                OpenSEO 专为 AI 助手提供所需数据，帮助它制定出色的 SEO 策略并协助落地执行。
               </p>
               <p>
-                This way you aren&rsquo;t limited on &ldquo;AI credits&rdquo;.
+                这样您就不会受限于「AI 额度」。
               </p>
               <p>
-                You can work with your agent to figure out what automations make
-                sense for you and it can help you write content too.
+                您可以与助手一起规划适合自己的自动化流程，它也能帮您撰写内容。
               </p>
             </div>
             <Link
@@ -116,7 +113,7 @@ export function McpConnectCard({
               className="link link-primary text-sm font-medium"
               onClick={() => captureClientEvent("dashboard:mcp_setup_open")}
             >
-              Set up in AI &amp; MCP →
+              前往「AI 与 MCP」设置 →
             </Link>
           </>
         )}

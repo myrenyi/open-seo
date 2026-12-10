@@ -37,6 +37,8 @@ function mapResultsToSnapshotRows(
     url: r.url,
     serpFeatures:
       r.serpFeatures.length > 0 ? JSON.stringify(r.serpFeatures) : null,
+    paaQuestions:
+      r.paaQuestions.length > 0 ? JSON.stringify(r.paaQuestions) : null,
   }));
 }
 

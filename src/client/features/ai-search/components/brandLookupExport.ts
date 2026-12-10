@@ -16,11 +16,11 @@ export function buildBrandLookupExport(
     return {
       headers: [
         "URL",
-        "Domain",
-        "Platform",
-        "Source mentions",
-        "Source AI search volume",
-        "Fetched-sample prompt examples",
+        "域名",
+        "平台",
+        "来源提及",
+        "来源 AI 搜索量",
+        "已抓取提示词示例",
       ],
       rows: sortedPages.map((row) => [
         row.url,
@@ -34,11 +34,11 @@ export function buildBrandLookupExport(
   }
   return {
     headers: [
-      "Query",
-      "Platform",
-      "AI search volume",
-      "First seen",
-      "Last seen",
+      "查询",
+      "平台",
+      "AI 搜索量",
+      "首次出现",
+      "最近出现",
     ],
     rows: sortedQueries.map((row) => [
       row.question,

@@ -28,8 +28,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Domain"
-        helpText="The referring site linking to your target."
+        label="域名"
+        helpText="链接到你目标页面的来源站点。"
       />
     ),
     cell: ({ getValue }) => {
@@ -49,8 +49,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Backlinks"
-        helpText="Total backlinks found from this domain."
+        label="反向链接数"
+        helpText="该域名提供的反向链接总数。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -61,8 +61,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Referring Pages"
-        helpText="Unique pages on this domain that link to your target."
+        label="引用页面数"
+        helpText="该域名上链接到你目标页面的不同页面数量。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -73,8 +73,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Rank"
-        helpText="Authority score for the referring domain."
+        label="权重"
+        helpText="该引用域名的权重分数。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -85,8 +85,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Spam"
-        helpText="Spam risk score for this referring domain."
+        label="垃圾分"
+        helpText="该引用域名的垃圾风险分数。"
       />
     ),
     cell: ({ getValue }) => formatDecimal(getValue()),
@@ -97,8 +97,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="First Seen"
-        helpText="When this domain was first discovered linking to your target."
+        label="首次发现"
+        helpText="首次发现该域名链接到你目标页面的时间。"
       />
     ),
     cell: ({ getValue }) => formatCompactDate(getValue()),
@@ -109,8 +109,8 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Issues"
-        helpText="Broken link and broken page counts tied to this domain."
+        label="问题"
+        helpText="与该域名相关的失效链接与失效页面数量。"
       />
     ),
     cell: ({ row }) => (
@@ -140,7 +140,7 @@ function buildReferringDomainColumns(domainRatings: DomainRatings | null) {
     header: () => (
       <HeaderHelpLabel
         label="Ahrefs DR"
-        helpText="Ahrefs Domain Rating (0-100) for this referring domain."
+        helpText="该引用域名的 Ahrefs 域名评分（0-100）。"
       />
     ),
     cell: ({ row }) => {
@@ -191,7 +191,7 @@ export function ReferringDomainsTable({
   });
 
   if (rows.length === 0) {
-    return <EmptyTableState label="No referring domains match this filter." />;
+    return <EmptyTableState label="没有符合筛选条件的引荐域名。" />;
   }
 
   return (

@@ -31,7 +31,7 @@ export function OnboardingChat() {
     return (
       <StrategyShell>
         <div className="flex flex-1 items-center justify-center p-6 text-sm text-error">
-          Couldn’t load your strategy. Please refresh to try again.
+          无法加载你的策略，请刷新后重试。
         </div>
       </StrategyShell>
     );
@@ -42,7 +42,7 @@ export function OnboardingChat() {
       <StrategyShell>
         <div className="flex flex-1 items-center justify-center gap-2 p-6 text-sm text-base-content/60">
           <Loader2 className="size-4 animate-spin" />
-          Loading…
+          加载中…
         </div>
       </StrategyShell>
     );
@@ -89,15 +89,15 @@ function SiteForm({ projectId }: { projectId: string }) {
             alt="OpenSEO"
             className="mx-auto size-10 rounded-lg"
           />
-          <h1 className="text-xl font-semibold">Tell us about your website.</h1>
+          <h1 className="text-xl font-semibold">介绍一下你的网站。</h1>
           <p className="text-sm text-base-content/60">
-            If you have multiple websites, you can set that up later.
+            如果你有多个网站，之后再设置即可。
           </p>
         </div>
 
         <div className="space-y-4 rounded-lg border border-base-300 bg-base-100 p-5 shadow-sm">
           <label className="block space-y-1">
-            <span className="text-sm font-medium">Your website</span>
+            <span className="text-sm font-medium">你的网站</span>
             <input
               type="text"
               className="input input-bordered w-full"
@@ -109,7 +109,7 @@ function SiteForm({ projectId }: { projectId: string }) {
 
           <label className="block space-y-1">
             <span className="text-sm font-medium">
-              This is the country we will use when getting SEO data.
+              这是获取 SEO 数据时使用的国家。
             </span>
             <LocationSelect value={locationCode} onChange={setLocationCode} />
           </label>

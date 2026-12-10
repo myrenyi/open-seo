@@ -136,11 +136,11 @@ function AuditDetail({
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="space-y-1">
           <button className="btn btn-ghost btn-sm px-0" onClick={onBack}>
-            &larr; All audits
+            &larr; 全部审计
           </button>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-2xl font-semibold">
-              {status ? extractHostname(status.startUrl) : "Site Audit"}
+              {status ? extractHostname(status.startUrl) : "站点审计"}
             </h1>
             {status?.status !== "running" && status && (
               <StatusBadge status={status.status} />
@@ -148,7 +148,7 @@ function AuditDetail({
           </div>
           {status && (
             <p className="text-sm text-base-content/60">
-              Site audit &middot; Started {formatStartedAt(status.startedAt)}
+              站点审计 &middot; 开始于 {formatStartedAt(status.startedAt)}
             </p>
           )}
         </div>
@@ -168,12 +168,11 @@ function AuditDetail({
             <AlertCircle className="size-5" />
             <div className="space-y-1">
               <p className="font-medium">
-                Site audit couldn't fully crawl this website.
+                站点审计未能完整抓取该网站。
               </p>
               <p>
-                Sorry! This site's bot protection blocked our crawler. We don't
-                have a workaround for this yet. Desktop crawlers run from your
-                own machine and usually get past it: try{" "}
+                抱歉！该站点的机器人防护机制拦截了我们的爬虫。目前我们还没有
+                绕过方案。桌面端爬虫运行在你自己的电脑上，通常可以顺利通过：可以试试{" "}
                 <a
                   className="link link-primary"
                   href="https://github.com/PhialsBasement/LibreCrawl"
@@ -182,7 +181,7 @@ function AuditDetail({
                 >
                   LibreCrawl
                 </a>{" "}
-                (free, open source) or{" "}
+                （免费、开源）或{" "}
                 <a
                   className="link link-primary"
                   href="https://www.screamingfrog.co.uk/seo-spider/"
@@ -191,7 +190,7 @@ function AuditDetail({
                 >
                   Screaming Frog
                 </a>{" "}
-                (free up to 500 URLs).
+                （免费版最多可抓取 500 个 URL）。
               </p>
             </div>
           </div>
@@ -202,19 +201,18 @@ function AuditDetail({
             <AlertCircle className="size-5" />
             <div className="space-y-1">
               <p className="font-medium">
-                This audit stopped early after {partialPageCount} page
-                {partialPageCount === 1 ? "" : "s"}.
+                本次审计在抓取 {partialPageCount} 个页面后提前停止。
               </p>
               <p>
-                The results below cover everything crawled before it stopped.
-                Run a new audit to try again, or email{" "}
+                以下结果涵盖停止前已抓取的全部内容。重新运行一次审计即可重试；
+                如果反复出现，请发送邮件至{" "}
                 <a
                   className="link link-primary"
                   href={`mailto:${SUPPORT_EMAIL}`}
                 >
                   {SUPPORT_EMAIL}
-                </a>{" "}
-                if this keeps happening.
+                </a>
+                。
               </p>
             </div>
           </div>
@@ -261,14 +259,14 @@ function ProgressCard({
   const isLighthousePhase = status.currentPhase === "lighthouse";
   const phaseLabel =
     status.currentPhase === "discovery"
-      ? "Discovery"
+      ? "发现"
       : status.currentPhase === "crawling"
-        ? "Crawling"
+        ? "抓取"
         : status.currentPhase === "lighthouse"
           ? "Lighthouse"
           : status.currentPhase === "finalizing"
-            ? "Finalizing"
-            : (status.currentPhase ?? "Running");
+            ? "收尾"
+            : (status.currentPhase ?? "运行中");
   const progress = isLighthousePhase ? lighthouseProgress : crawlProgress;
 
   const crawlProgressQuery = useQuery({
@@ -287,8 +285,8 @@ function ProgressCard({
             <h2 className="font-medium flex items-center gap-2">
               <Loader2 className="size-4 animate-spin text-primary" />
               {isLighthousePhase
-                ? "Running Lighthouse checks"
-                : "Crawling pages"}
+                ? "正在运行 Lighthouse 检测"
+                : "正在抓取页面"}
             </h2>
             <span className="badge badge-ghost badge-sm">{phaseLabel}</span>
           </div>
@@ -302,14 +300,14 @@ function ProgressCard({
           <div className="flex items-center justify-between text-sm">
             {isLighthousePhase ? (
               <span>
-                {lighthouseDone} / {status.lighthouseTotal} checks
+                {lighthouseDone} / {status.lighthouseTotal} 项检测
                 {status.lighthouseFailed > 0
-                  ? ` (${status.lighthouseFailed} failed)`
+                  ? `（${status.lighthouseFailed} 项失败）`
                   : ""}
               </span>
             ) : (
               <span>
-                {status.pagesCrawled} / {status.pagesTotal} pages
+                {status.pagesCrawled} / {status.pagesTotal} 个页面
               </span>
             )}
             <span className="text-base-content/60">{progress}%</span>
@@ -321,10 +319,10 @@ function ProgressCard({
         <div className="card bg-base-100 border border-base-300">
           <div className="card-body gap-2 p-4">
             <h3 className="text-sm font-medium text-base-content/70">
-              Crawled Pages ({crawledUrls.length})
+              已抓取页面（{crawledUrls.length}）
             </h3>
             <p className="text-xs text-base-content/50">
-              Updated {new Date(crawledUrls[0].crawledAt).toLocaleTimeString()}
+              更新于 {new Date(crawledUrls[0].crawledAt).toLocaleTimeString()}
             </p>
             <div className="max-h-[400px] overflow-y-auto -mx-1">
               {crawledUrls.map((entry, i) => (

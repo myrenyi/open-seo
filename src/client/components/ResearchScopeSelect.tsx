@@ -28,7 +28,7 @@ export function ResearchScopeSelect({
   onChange,
   disabledReason,
   className = "",
-  "aria-label": ariaLabel = "Research scope",
+  "aria-label": ariaLabel = "研究范围",
 }: Props) {
   const [open, setOpen] = useState(false);
   const [activeScope, setActiveScope] = useState<ResearchScope>(value);

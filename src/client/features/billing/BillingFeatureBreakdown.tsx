@@ -120,7 +120,7 @@ export function getBillingFeatureBreakdownRows(
 
   for (const event of events) {
     const feature = getCreditFeatureFromUsageEvent(event);
-    const label = feature ? creditFeatureLabel(feature) : "Other";
+    const label = feature ? creditFeatureLabel(feature) : "其他";
     creditsByLabel.set(label, (creditsByLabel.get(label) ?? 0) + event.value);
   }
 
@@ -146,8 +146,8 @@ export function BillingFeatureBreakdown() {
   return (
     <div className="rounded-lg border border-base-300 bg-base-100 p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="font-semibold">Usage by feature</span>
-        <span className="text-xs text-base-content/50">Last 30 days</span>
+        <span className="font-semibold">按功能统计用量</span>
+        <span className="text-xs text-base-content/50">最近 30 天</span>
       </div>
 
       {eventsQuery.isLoading ? (
@@ -158,7 +158,7 @@ export function BillingFeatureBreakdown() {
         </div>
       ) : rows.length === 0 ? (
         <div className="text-sm text-base-content/40">
-          No usage recorded yet
+          暂无用量记录
         </div>
       ) : (
         <ul className="space-y-2.5">

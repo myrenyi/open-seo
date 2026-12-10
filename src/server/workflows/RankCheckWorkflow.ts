@@ -25,6 +25,7 @@ import {
 import {
   estimateRankCheckCredits,
   rankCheckCostApprovalError,
+  type RankCheckMethod,
 } from "@/shared/rank-tracking";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 
@@ -82,7 +83,7 @@ export async function prepareRankCheckKeywords(input: {
   }
 
   if (trackingKeywords.length === 0) {
-    throw new AppError("INTERNAL_ERROR", "No keywords to track");
+    throw new AppError("INTERNAL_ERROR", "暂无需要追踪的关键词");
   }
 
   const { costCredits } = estimateRankCheckCredits(
@@ -143,6 +144,9 @@ async function finalizeRankCheckRun(input: {
   trigger: RankCheckParams["trigger"];
   batchError: string | null;
   queueStats: QueuedCheckStats | null;
+  devices: RankCheckParams["devices"];
+  serpDepth: number;
+  domain: string;
 }) {
   // If stale-cleanup already marked our run failed, don't overwrite that
   // decision with a completed status — a replacement run may already be
@@ -183,6 +187,37 @@ async function finalizeRankCheckRun(input: {
     completedAt: nowIso,
     ...(errorMessage ? { errorMessage } : {}),
   });
+
+  // Local spend ledger. The hosted build meters through Autumn; self-hosted
+  // has no billing provider, so the ledger is the only record of what a check
+  // cost. Written after the run is marked completed so a failed check never
+  // shows up as spend.
+  try {
+    const method: RankCheckMethod =
+      input.queueStats && input.queueStats.queueTasks > 0 ? "queued" : "live";
+    const { costUsd, costCredits } = estimateRankCheckCredits(
+      keywordsChecked,
+      input.devices,
+      input.serpDepth,
+      method,
+    );
+    await RankTrackingRepository.recordSpend({
+      id: crypto.randomUUID(),
+      runId: input.runId,
+      projectId: input.projectId,
+      configId: input.configId,
+      domain: input.domain,
+      keywordCount: keywordsChecked,
+      devices: input.devices,
+      serpDepth: input.serpDepth,
+      method,
+      costUsd,
+      costCredits,
+    });
+  } catch (error) {
+    // A ledger write must never fail the check it describes.
+    console.error(`[rank-check] ${input.runId} spend record failed:`, error);
+  }
 
   // Clear any previous skip reason on success.
   // Note: nextCheckAt is NOT set here — the cron handler advances it eagerly
@@ -373,6 +408,9 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           trigger,
           batchError,
           queueStats,
+          devices,
+          serpDepth,
+          domain,
         }),
       );
     } catch (error) {

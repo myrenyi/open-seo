@@ -22,8 +22,8 @@ const columns = [
     enableSorting: false,
     header: () => (
       <HeaderHelpLabel
-        label="Page"
-        helpText="Page on the target site receiving backlinks."
+        label="页面"
+        helpText="目标站点上获得反向链接的页面。"
       />
     ),
     cell: ({ getValue }) => {
@@ -44,8 +44,8 @@ const columns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Backlinks"
-        helpText="Total backlinks pointing to this page."
+        label="反向链接数"
+        helpText="指向该页面的反向链接总数。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -56,8 +56,8 @@ const columns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Referring Domains"
-        helpText="Unique domains linking to this page."
+        label="引用域名数"
+        helpText="链接到该页面的不同域名数量。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -68,8 +68,8 @@ const columns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Rank"
-        helpText="Authority score for this target page."
+        label="权重"
+        helpText="该目标页面的权重分数。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -80,8 +80,8 @@ const columns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Broken Backlinks"
-        helpText="Backlinks pointing here that are currently broken."
+        label="失效反向链接"
+        helpText="指向该页面但当前已失效的反向链接。"
       />
     ),
     cell: ({ getValue }) => formatNumber(getValue()),
@@ -107,7 +107,7 @@ export function TopPagesTable({
   });
 
   if (rows.length === 0) {
-    return <EmptyTableState label="No top pages match this filter." />;
+    return <EmptyTableState label="没有符合筛选条件的热门页面。" />;
   }
 
   return (

@@ -106,7 +106,7 @@ export function BacklinksTable({
   });
 
   if (rows.length === 0) {
-    return <EmptyTableState label="No backlinks match this filter." />;
+    return <EmptyTableState label="没有符合筛选条件的反向链接。" />;
   }
 
   return (

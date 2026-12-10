@@ -121,7 +121,7 @@ function createAuth() {
               isDisposableEmailDomain(user.email)
             ) {
               throw new APIError("BAD_REQUEST", {
-                message: "Please sign up with a non-disposable email address.",
+                message: "请使用非一次性邮箱地址注册。",
               });
             }
             return { data: user };

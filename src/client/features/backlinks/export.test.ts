@@ -76,7 +76,7 @@ describe("buildBacklinksTabExport", () => {
       },
     });
 
-    expect(content).toContain('"Domain","Source URL","Target URL"');
+    expect(content).toContain('"域名","来源网址","目标网址"');
     expect(content).not.toContain('"Ahrefs DR"');
     expect(content).toContain('"example.org"');
     expect(content).toContain('"noopener, noreferrer"');
@@ -93,7 +93,7 @@ describe("buildBacklinksTabExport", () => {
       },
     });
 
-    expect(content).toContain('"Rank","Ahrefs DR","Spam Score"');
+    expect(content).toContain('"排名","Ahrefs DR","垃圾分"');
     expect(content).toContain('"71.5"');
   });
 
@@ -108,7 +108,7 @@ describe("buildBacklinksTabExport", () => {
       },
     });
 
-    expect(content).toContain('"Domain Rank","Ahrefs DR","Source Page Rank"');
+    expect(content).toContain('"域名排名","Ahrefs DR","来源页面排名"');
     expect(content).toContain('"33"');
   });
 
@@ -122,7 +122,7 @@ describe("buildBacklinksTabExport", () => {
       },
     });
 
-    expect(content).toContain('"Domain","Backlinks","Referring Pages"');
+    expect(content).toContain('"域名","反向链接","引荐页面"');
     expect(content).toContain('"source.com"');
   });
 
@@ -145,7 +145,7 @@ describe("buildBacklinksTabExport", () => {
     });
 
     expect(content).toContain(
-      '"Page","Backlinks","Referring Domains","Rank","Broken Backlinks"',
+      '"页面","反向链接","引荐域名","排名","已失效的反向链接"',
     );
     expect(content).toContain('"https://docs.example.com/start"');
   });

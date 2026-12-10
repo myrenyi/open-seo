@@ -20,7 +20,7 @@ async function assertPaidPlan(organizationId: string) {
   if (await customerHasPaidPlan(organizationId)) return;
   throw new AppError(
     "PAYMENT_REQUIRED",
-    "Upgrade to the paid plan to use AI Visibility",
+    "升级到付费套餐后才能使用 AI 可见性",
   );
 }
 

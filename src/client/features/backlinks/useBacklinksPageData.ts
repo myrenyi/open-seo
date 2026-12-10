@@ -45,7 +45,7 @@ function getBacklinksErrorMessage(
 ): string | null {
   if (!error) return null;
   if (getErrorCode(error) === "VALIDATION_ERROR") {
-    return "Enter a valid domain or page URL.";
+    return "请输入有效的域名或页面网址。";
   }
 
   return getStandardErrorMessage(error, fallback);

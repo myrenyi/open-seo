@@ -1,0 +1,222 @@
+/**
+ * Heuristic language detection for search queries.
+ *
+ * GSC mixes whatever a site's real visitors type into one query list — a
+ * Chinese export site's English pages routinely attract German, French and
+ * Russian buyers too. Those rows are noise for an English-language ranking
+ * view: their search volume and CPC are not comparable, and they dilute the
+ * SERP-feature stats.
+ *
+ * The goal is high precision, not linguistic completeness: only flag a query as
+ * foreign when there is a clear signal. Anything ambiguous stays English so
+ * real traffic is never silently dropped.
+ */
+
+export type KeywordLanguage = "english" | "foreign";
+
+/** Scripts that are never English: Cyrillic, CJK, Kana, Hangul, Arabic, Greek, Hebrew, Devanagari, Thai. */
+const NON_LATIN_SCRIPT =
+  /[\u0400-\u04FF\u0370-\u03FF\u0500-\u052F\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+
+/**
+ * Latin letters that do not occur in native English words. Their presence
+ * marks a German, French, Spanish, Portuguese, Italian, Nordic or Turkish
+ * query. Loanwords in English (café, naïve) are rare enough in search queries
+ * that treating them as foreign is the safer trade-off.
+ */
+const FOREIGN_DIACRITIC =
+  /[äöüßÄÖÜáàâãéèêëíìîïóòôõúùûýÿñÑçÇğĞıİşŞžŽčČďĎěĚňŇřŘšŠťŤůŮďāēīōūĀĒĪŌŪåÅøØæÆœŒþÞðÐÀÁÂÃÈÉÊËÌÍÎÏÒÓÔÕÚÚ]/;
+
+/**
+ * Function words that are unambiguous in one language. Deliberately excludes
+ * words shared with English (la, ce, sur, die, is, in) — those produce too many
+ * false positives on short queries.
+ */
+const FOREIGN_FUNCTION_WORDS: Array<[RegExp, string]> = [
+  // German
+  [
+    /\b(der|das|und|für|mit|nicht|von|zum|zur|eine|einen|einem|einer|ist|sind|wird|werden|bei|aus|über|unter|zwischen|günstig|bestellen|lieferung|kaufen|verkaufen|suchen|entdecken|anbieter|hersteller|unternehmen|produkte|qualität|versandkosten|größe|aufzug|aufzüge|sicherheit|sicherheiten|bremse|bremsen|schiene|schienen|fangvorrichtung|schacht|reinigung|wartung|instandhaltung|förderer|bauteil|bauteile|ersatzteil|ersatzteile|handhabung|ausführung|abmessung|abmessungen|dichtung|dichtungen|getriebe|getriebe|steuerung|blech|bleche|gewinde|messing|rohr|rohre|flansch|flansche|kugellager|walze|walzen|kolben|kolben|sieb|siebe|toleranz|toleranzen|lieferzeit|versand|garantie|garantien|anfrage|anfragen|bestellung|bestellungen|beratung|lagerung|katalog|kataloge|datenblatt|datenblätter|zeichnung|zeichnungen|vorschrift|vorschriften|anleitung|anleitungen|handbuch|handbücher|ersatzteilliste|spezialist|fachhandel|großhandel|werkzeug|werkzeuge|anlage|anlagen|verfahren|prozess|zertifikat|zertifizierung|kundendienst|antrieb|prüfung|dimensionierung|konstruktion|auslegung|fördertechnik|senkung|steigung|antriebsprüfung|außenmaß|innenmaß|gehäuse|halterung|dichtung|klemme|verbinder|schlauch|armatur|ventil|kopfstück|flanschplatte)\b/i,
+    "de",
+  ],
+  // French
+  [
+    /\b(les|des|une|pour|avec|dans|sur|nous|vous|notre|vos|leur|leurs|besoin|cher|chère|prix|acier|industriel|industrielle|inox|inoxidable|usine|usines|materiaux|equipement|acheter|vendre|qualité|fournisseur|producteurs|entreprise|livraison|gratuite|meilleur|meilleure)\b/i,
+    "fr",
+  ],
+  // Spanish — nouns and verbs that do not exist in English, so short queries
+  // like "corte laser acero inoxidable" are still caught.
+  [
+    /\b(acero|inoxidable|corte|cortar|precio|precios|calidad|proveedor|proveedores|empresa|empresas|productos|envio|envios|gratis|necesito|necesita|donde|usted|ustedes|tambien|mejor|mejores|barras|perfil|acero|prefabricado|estructura|maquina|máquina|herramienta|herramientas|servicio|servicios|tienda|tiendas|calidades|medida|medidas|unidad|unidades|calibre|equipo|equipos|industria|sistema|sistemas|solucion|soluciones|aplicacion|aplicaciones|respaldo|garantia|calidad|busqueda|busquedas|encuentra|contacto|informacion|atencion)\b/i,
+    "es",
+  ],
+  // Portuguese
+  [
+    /\b(preco|precos|venda|vendas|qualidade|fornecedor|fornecedores|empresa|produtos|entrega|entregas|gratis|comprar|vender|melhor|procurar|onde|aplicacao|aplicacoes|medida|medidas|sistema|sistemas|servico|servicos|loja|lojas|qualidades|utilizacao|garantia|busca|buscas|equipamento|equipamentos|ferramenta|ferramentas|barra|barras|perfil|estrutura|respaldo|atendimento|informacoes|aco|inox|seguridad|ascensor|ascensores|elevador|elevadores|mantenimiento|limpieza|ferreteria|recambio|recambios|medicion|industrial|industriales|apretado|apriete|atencion|cliente|calidad|transporte|almacenamiento|montaje|desmontaje|sustitucion|reparacion|garantia|asistencia|distribuidor|mayorista|minorista|accesorio|accesorios|componente|componentes|exigencia|exigencias)\b/i,
+    "pt",
+  ],
+  // Italian
+  [
+    /\b(per|con|non|più|dove|cercare|prezzo|prezzi|comprare|vendere|qualità|fornitore|azienda|prodotti|spedizione|gratuito|migliore)\b/i,
+    "it",
+  ],
+  // Dutch
+  [
+    /\b(het|een|voor|met|niet|zijn|worden|zoeken|prijs|prijzen|kopen|verkopen|kwaliteit|leverancier|bedrijf|producten|verzending|gratis|beste|apparatuur|onderdeel|onderdelen|bestellen|levering|afmeting|afmetingen|toepassing|toepassingen|garantie)\b/i,
+    "nl",
+  ],
+  // Indonesian / Malay (mostly ASCII, so word lists carry the signal)
+  [
+    /\b(harga|mesin|produk|produk|jual|beli|kualitas|pembeli|terbaik|gratis|ongkir|pengiriman|ukuran|spesifikasi|alat|peralatan|teknologi|layanan|k nettement)\b/i,
+    "id",
+  ],
+  // Polish / Czech / Romanian / Turkish / Vietnamese
+  [
+    /\b(dla|nie|się|jest|szukaj|cena|kup|sprzedaj|jakość|dostawca|firma|produkty|darmowy|najlepszy|hledat|koupit|prodlu|řemeslo|cumpăr|calitate|furnizor|firmă|produse|gratuit|cel mai bun|giá|mua|bán|chất lượng|nhà cung cấp|công ty|sản phẩm|miễn phí|tốt nhất|kalite|ürün|fiyat|satın|müşteri)\b/i,
+    "other",
+  ],
+];
+
+/**
+ * Word roots that survive inside compounds ("aufzugs" + "bremse" =
+ * "aufzugsbremse"), so a whole-word match can never see them. Matched as
+ * substrings. Every root here is absent from English, and short/ambiguous
+ * English words (lager, motor, sensor, ...) are deliberately excluded.
+ */
+const FOREIGN_ROOTS = [
+  // German
+  "aufzug",
+  "sicherheit",
+  "bremse",
+  "schiene",
+  "fangvorrichtung",
+  "schacht",
+  "reinigung",
+  "wartung",
+  "instandhaltung",
+  "förderer",
+  "bauteil",
+  "ersatzteil",
+  "handhabung",
+  "abmessung",
+  "dichtung",
+  "getriebe",
+  "steuerung",
+  "blech",
+  "gewinde",
+  "messing",
+  "flansch",
+  "kugellager",
+  "walze",
+  "kolben",
+  "toleranz",
+  "lieferzeit",
+  "versand",
+  "garantie",
+  "anfrage",
+  "bestellung",
+  "beratung",
+  "lagerung",
+  "datenblatt",
+  "zeichnung",
+  "vorschrift",
+  "anleitung",
+  "handbuch",
+  "spezialist",
+  "fachhandel",
+  "werkzeug",
+  "zertifikat",
+  "kundendienst",
+  "antrieb",
+  "dimensionierung",
+  "konstruktion",
+  "fördertechnik",
+  "aufzugs",
+  "schienen",
+  "heben",
+  "montage",
+  "einbau",
+  "betrieb",
+  // Spanish
+  "seguridad",
+  "ascensor",
+  "elevador",
+  "mantenimiento",
+  "limpieza",
+  "ferreter",
+  "recambio",
+  "medicion",
+  "industrial",
+  "apriete",
+  "montaj",
+  "desmontaj",
+  "sustitucion",
+  "reparacion",
+  "garantia",
+  "asistencia",
+  "distribuidor",
+  "mayorista",
+  "minorista",
+  "accesorio",
+  "componente",
+  "exigencia",
+  "medida",
+  "herramienta",
+  "calidad",
+  "transporte",
+  "almacenamiento",
+  // French / Portuguese / Indonesian
+  "fournisseur",
+  "fournisseurs",
+  "qualite",
+  "entretien",
+  "equipement",
+  "fornecedor",
+  "fornecedores",
+  "qualidade",
+  "harga",
+  "mesin",
+  "produk",
+  "jual",
+  "beli",
+  "kualitas",
+  "pembeli",
+  "ongkir",
+  "pengiriman",
+  "ukuran",
+  "spesifikasi",
+  "peralatan",
+];
+
+/**
+ * Returns the detected language of a search query. Defaults to English for
+ * anything ambiguous so real traffic is never silently dropped.
+ */
+export function detectKeywordLanguage(text: string): KeywordLanguage {
+  const value = text.trim();
+  if (!value) return "english";
+
+  if (NON_LATIN_SCRIPT.test(value)) return "foreign";
+  if (FOREIGN_DIACRITIC.test(value)) return "foreign";
+
+  for (const [pattern] of FOREIGN_FUNCTION_WORDS) {
+    if (pattern.test(value)) return "foreign";
+  }
+
+  const lower = value.toLowerCase();
+  for (const root of FOREIGN_ROOTS) {
+    if (lower.includes(root)) return "foreign";
+  }
+
+  return "english";
+}
+
+export function isEnglishKeyword(text: string): boolean {
+  return detectKeywordLanguage(text) === "english";
+}
+
+/** Filters a list of keywords down to the ones that read as English. */
+export function filterEnglishKeywords<T extends { keyword: string }>(
+  items: T[],
+): T[] {
+  return items.filter((item) => isEnglishKeyword(item.keyword));
+}

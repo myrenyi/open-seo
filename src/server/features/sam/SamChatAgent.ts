@@ -256,7 +256,7 @@ export class SamChatAgent extends Think {
       const ctx = await this.loadSamContext();
       if (!ctx) {
         return this.refusalTurn(
-          "I couldn't find this chat session. Please start a new one.",
+          "找不到该会话，请新建一个。",
         );
       }
 

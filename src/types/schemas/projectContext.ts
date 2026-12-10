@@ -21,10 +21,10 @@ export const PROJECT_CONTEXT_SECTION_LABELS: Record<
   ProjectContextSectionKey,
   string
 > = {
-  business_overview: "Business overview",
-  current_goal: "Current goal",
-  positioning: "Positioning",
-  writing_preferences: "Writing preferences",
+  business_overview: "业务概览",
+  current_goal: "当前目标",
+  positioning: "定位",
+  writing_preferences: "写作偏好",
 };
 
 /** Cap on every prose section, enforced by the service and hinted in the UI. */

@@ -41,28 +41,28 @@ export function BacklinksFilterPanel({
         textFields={[
           {
             key: "include",
-            label: "Source URL Contains",
+            label: "来源网址包含",
             placeholder: "example.com, blog",
           },
           {
             key: "exclude",
-            label: "Source URL Excludes",
+            label: "来源网址排除",
             placeholder: "spam, forum",
           },
         ]}
         rangeFields={[
           {
-            title: "Domain Authority",
+            title: "域名权重",
             minKey: "minDomainRank",
             maxKey: "maxDomainRank",
           },
           {
-            title: "Link Authority",
+            title: "链接权重",
             minKey: "minLinkAuthority",
             maxKey: "maxLinkAuthority",
           },
           {
-            title: "Spam Score",
+            title: "垃圾分",
             minKey: "minSpamScore",
             maxKey: "maxSpamScore",
             step: "0.1",
@@ -97,24 +97,24 @@ export function BacklinksFilterPanel({
         textFields={[
           {
             key: "include",
-            label: "Domain Contains",
+            label: "域名包含",
             placeholder: "example.com, blog",
           },
           {
             key: "exclude",
-            label: "Domain Excludes",
+            label: "域名排除",
             placeholder: "spam, forum",
           },
         ]}
         rangeFields={[
           {
-            title: "Backlinks",
+            title: "反向链接数",
             minKey: "minBacklinks",
             maxKey: "maxBacklinks",
           },
-          { title: "Rank", minKey: "minRank", maxKey: "maxRank" },
+          { title: "权重", minKey: "minRank", maxKey: "maxRank" },
           {
-            title: "Spam Score",
+            title: "垃圾分",
             minKey: "minSpamScore",
             maxKey: "maxSpamScore",
             step: "0.1",
@@ -145,23 +145,23 @@ export function BacklinksFilterPanel({
       textFields={[
         {
           key: "include",
-          label: "Page URL Contains",
+          label: "页面网址包含",
           placeholder: "/blog, /products",
         },
         {
           key: "exclude",
-          label: "Page URL Excludes",
+          label: "页面网址排除",
           placeholder: "/tag, /author",
         },
       ]}
       rangeFields={[
-        { title: "Backlinks", minKey: "minBacklinks", maxKey: "maxBacklinks" },
+        { title: "反向链接数", minKey: "minBacklinks", maxKey: "maxBacklinks" },
         {
-          title: "Referring Domains",
+          title: "引用域名数",
           minKey: "minReferringDomains",
           maxKey: "maxReferringDomains",
         },
-        { title: "Rank", minKey: "minRank", maxKey: "maxRank" },
+        { title: "权重", minKey: "minRank", maxKey: "maxRank" },
       ]}
       onApply={(values) => {
         state.apply(values);
@@ -186,7 +186,7 @@ function BacklinksToggleControls({
     <div className="flex flex-wrap items-center gap-4">
       <div className="space-y-1.5">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-          Link Type
+          链接类型
         </p>
         <div className="flex items-center gap-1">
           {(["", "dofollow", "nofollow"] as const).map((value) => (
@@ -197,10 +197,10 @@ function BacklinksToggleControls({
               onClick={() => setValue("linkType", value)}
             >
               {value === ""
-                ? "All"
+                ? "全部"
                 : value === "dofollow"
-                  ? "Dofollow"
-                  : "Nofollow"}
+                  ? "Dofollow（可传递权重）"
+                  : "Nofollow（不传递权重）"}
             </button>
           ))}
         </div>
@@ -208,7 +208,7 @@ function BacklinksToggleControls({
 
       <div className="space-y-1.5">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
-          Visibility
+          可见性
         </p>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-1.5 cursor-pointer">
@@ -220,7 +220,7 @@ function BacklinksToggleControls({
                 setValue("hideLost", event.target.checked ? "true" : "")
               }
             />
-            <span className="text-xs">Hide lost</span>
+            <span className="text-xs">隐藏已丢失</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -231,7 +231,7 @@ function BacklinksToggleControls({
                 setValue("hideBroken", event.target.checked ? "true" : "")
               }
             />
-            <span className="text-xs">Hide broken</span>
+            <span className="text-xs">隐藏已失效</span>
           </label>
         </div>
       </div>
