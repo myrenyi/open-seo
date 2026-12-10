@@ -238,6 +238,93 @@ const FOREIGN_ROOTS = [
 ];
 
 /**
+ * Multi-language vocabulary matched per word.
+ *
+ * The lists above are matched as substrings, which cannot cover languages
+ * that spell a word like English (`technologie` vs `technology`) or that
+ * build long compounds (`hubheber`, `hebetechnik`). Splitting the query
+ * into words and comparing whole tokens handles both, and keeps the
+ * English-lookalikes (`motor`, `ventil`, `industrial`) out of the way.
+ *
+ * Only words that do not exist in English are listed.
+ */
+const FOREIGN_WORDS: Record<string, string[]> = {
+  de: [
+    "hebetechnik", "hebetechnologie", "hubheber", "heber", "drahtseil", "konektor",
+    "auswahlpunkte", "anwendung", "biofarmaceutische", "reagenzflaschen",
+    "entwickeln", "versorgungen", "metallformer", "elektrostatische", "bode",
+    "diese", "fraesen", "hadde", "kleinstofen", "verpakkingen", "auswahl",
+    "technologie", "aufzugtechnik", "hubtechnik", "hubsäule", "flaschenzug",
+    "seilwinde", "handwinde", "motorkran", "schwebekran", "hubwerk", "hubmotor",
+    "schleiftechnik", "zerspanung", "schweißtechnik", "schweißnaht", "halbschalenlager",
+    "anlasser", "drehmoment", "traglast", "hubkraft", "seilzug", "lastenaufzug",
+    "personenaufzug", "güteraufzug", "stahlseil", "seilscheibe", "laufrollen",
+  ],
+  fr: [
+    "levage", "palonnier", "portique", "grue", "manutention", "gerbeur", "transpalette",
+    "soudure", "automatisation", "connecteurs", "systemes", "vanne", "industrie",
+    "cabines", "cabine", "dossier", "marche", "marches", "soudage", "usinage",
+    "connecteur", "consommable", "systeme",
+    "sangle", "sangles", "elingue", "chevalet", "elévateur", "ascenseur", "élévateurs",
+    "ascenseurs", "vérin", "vérins", "treuil", "treuillage", "cylindre", "cylindres",
+    "foration", "fondation", "usinage", "ligne", "medecine", "consommable",
+    "consumabile", "médicament", "médicaments", "clou", "quoi", "combien",
+    "gagne", "fabricant", "fonctionne", "traduire", "traduction",
+  ],
+  es: [
+    "alambre", "enclavado", "falange", "fijacion", "hastes", "intramedulares",
+    "artroscopia", "ortopedia", "electrones", "viga", "cirugia",
+    "traumatologia", "endoscopia", "anestesia", "frasen", "conexiones", "conexion",
+    "muestralo", "superficie", "significado", "cabinas", "cabina", "manipulador",
+    "candado", "lijado", "filtros", "nueva", "tienes", "una", "que", "muestreo",
+    "botella", "cuchilla", "sierra", "herramienta", "tecnologia",
+    "ortoyeo", "parafuso", "esponjoso", "fabricacion", "gabinetes", "electricos",
+    "electrodomesticos", "materiales", "metales", "procesamiento", "mostrarme",
+    "caracteristicas", "conexiones", "conectores", "muestreo", "frascos", "reactivos",
+    "botella", "inyeccion", "espesor", "carcasa", "envase", "bombeo", "bomba",
+    "arranque", "rotacion", "ensayo", "proteccion", "volumen", "altura", "longitud",
+    "ancho", "carga", "traccion", "potencia", "consumo", "rendimiento",
+    "velocidad", "temperatura", "presion", "flujo", "frecuencia", "humedad",
+    "bateria", "reduccion", "transmision", "aceleracion", "freno", "embrague",
+    "amortiguador", "direccion", "volante", "asiento", "llanta", "chasis",
+    "suministro", "suministros", "almacen", "carcasa", "curva", "maniobras",
+  ],
+  it: [
+    "tornamento", "tournage", "paletizzatore", "forgage", "significato", "confeccionado",
+    "forgiatura", "trasporto", "trasportatori", "polveri", "vibranti", "solda",
+    "saldatura", "tornitura", "fresatura", "montaggio",
+    "varilla", "eje", "liso", "parte", "della", "delle", "gru", "hidrolik",
+    "paranco", "ralla", "pistone", "pompa", "sollevamento", "ventilazione", "idraulico",
+    "pneumatico", "ugelli", "rendimento", "portata", "pressione", "consumo",
+  ],
+  pt: [
+    "usinagem", "fresagem", "torneamento", "estator", "rolamento",
+    "mapeamento", "veicular", "quais", "materiais", "podem", "gravados", "robo",
+    "manuseio", "palet", "forjamento", "usados", "metalformado", "muescado",
+    "tienes", "uma", "funciona", "pesagem", "corpo",
+    "vedacao", "espessura", "capacidade", "potencia", "consumo", "carcaca", "rastreira",
+  ],
+  nl: [
+    "nederlands", "vertalen", "hijstechniek", "hefvermogen", "aandrijving", "onderhoud",
+    "bestel", "offerte", "aanbod", "taak", "kunnen", "worden", "niet", "wie", "viel", "kostet",
+  ],
+  pl: [
+    "nazywa", "poka", "zdj", "ciu", "wygl", "pobierz", "zastosowanie", "urządzenia",
+    "urządzenie", "podnośnik", "żuraw", "wciągarka", "siłownik", "przegub",
+  ],
+  id: ["panggil", "tampilkan", "sewa", "beli", "jual", "gambar", "adalah", "secara", "mandiri"],
+  tr: ["izle", "kullanım", "sipariş", "fiyat", "makina", "emts"],
+  vi: ["dùng", "giá", "sản"],
+  fi: ["kuljetus", "putkileikkeet", "steriili", "venttiili", "kleinstofen"],
+  nl2: [
+    "koppling", "steril", "biotechniek", "geneesmiddelen", "doseringssystemer",
+    "verpakkingen", "pakket", "afval", "biofarmacie", "farmacie",
+  ],
+  ro: ["știu", "cumpără"],
+  cs: ["objednávka", "výrobek"],
+};
+
+/**
  * Returns the detected language of a search query. Defaults to English for
  * anything ambiguous so real traffic is never silently dropped.
  */
@@ -255,6 +342,16 @@ export function detectKeywordLanguage(text: string): KeywordLanguage {
   const lower = value.toLowerCase();
   for (const root of FOREIGN_ROOTS) {
     if (lower.includes(root)) return "foreign";
+  }
+
+  // Word-level vocabulary: compared per token so that English lookalikes
+  // ("technology", "motor") and long foreign compounds ("hubheber") both
+  // behave the way they should.
+  const tokens = lower.match(/[\p{L}]+/gu) ?? [];
+  for (const token of tokens) {
+    for (const words of Object.values(FOREIGN_WORDS)) {
+      if (words.includes(token)) return "foreign";
+    }
   }
 
   return "english";

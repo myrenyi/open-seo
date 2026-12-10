@@ -66,6 +66,34 @@ describe("detectKeywordLanguage", () => {
     }
   });
 
+  it("flags whole foreign words that look English", () => {
+    // German/French spell "technology" with an -e, so a substring rule can
+    // never separate them from the English spelling.
+    for (const kw of [
+      "hebetechnologie",
+      "hubheber",
+      "drahtseil hebetechnik",
+      "levage et la traction",
+      "technologie de levage",
+      "cnc drehen",
+      "roboterpalettierer",
+      "tubkondensorer",
+      "buchse mmbx",
+      "stecker mbx",
+      "konektor",
+      "artroscopia",
+      "forgiatura",
+      "soudure cabine",
+      "mapeamento laser",
+      "gambar",
+      "nazywa",
+      "paletizzatore",
+      "usinage piece",
+    ]) {
+      expect(detectKeywordLanguage(kw)).toBe("foreign");
+    }
+  });
+
   it("does not flag English words that merely contain a foreign fragment", () => {
     for (const kw of [
       "hybrid press brake",
@@ -75,6 +103,12 @@ describe("detectKeywordLanguage", () => {
       "commercial air conditioning roker",
       "pocket knife",
       "placebo effect",
+      "china cnc machining precision flange",
+      "qma flange mount connectors",
+      "angle flange",
+      "industrial pipe flange",
+      "peso unit",
+      "price in pesos",
     ]) {
       expect(detectKeywordLanguage(kw)).toBe("english");
     }
