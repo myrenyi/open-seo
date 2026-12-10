@@ -189,7 +189,13 @@ async function buildRankCheckResultResolving(
   const direct = buildRankCheckResult(input, items);
   if (direct.position !== null) return direct;
 
-  const opaque = items.filter((item) => isOpaqueGoogleRedirect(item.url));
+  // Only organic results carry a ranking. People-also-ask blocks, the AI
+  // overview and the other SERP elements also carry a Google link, and
+  // sorting them in by rank_group would push the real results out of the
+  // resolver's look-ahead budget.
+  const opaque = items.filter(
+    (item) => item.type === "organic" && isOpaqueGoogleRedirect(item.url),
+  );
   if (opaque.length === 0) return direct;
 
   const match = await findTargetDomainByResolving(

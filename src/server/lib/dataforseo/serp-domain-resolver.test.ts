@@ -49,6 +49,30 @@ describe("hostMatchesDomain", () => {
       hostMatchesDomain("notfalsecar-rigid.com", "falsecar-rigid.com"),
     ).toBe(false);
   });
+
+  it("does not count a sister site of the same network", () => {
+    // The network runs rigid-falsecar.com / wfalsecar.com /
+    // chinafalsecar.com next to falsecar-rigid.com. A tracker must only
+    // ever report the domain it was configured with.
+    expect(
+      hostMatchesDomain("it.rigid-falsecar.com", "falsecar-rigid.com"),
+    ).toBe(false);
+    expect(
+      hostMatchesDomain("jp.wfalsecar.com", "falsecar-rigid.com"),
+    ).toBe(false);
+    expect(
+      hostMatchesDomain("www.chinafalsecar.com", "falsecar-rigid.com"),
+    ).toBe(false);
+  });
+
+  it("still counts a subdomain of the tracked domain", () => {
+    expect(
+      hostMatchesDomain("www.falsecar-rigid.com", "falsecar-rigid.com"),
+    ).toBe(true);
+    expect(
+      hostMatchesDomain("de.falsecar-rigid.com", "falsecar-rigid.com"),
+    ).toBe(true);
+  });
 });
 
 describe("resolveOpaqueRedirect", () => {
