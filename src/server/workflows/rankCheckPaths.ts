@@ -31,7 +31,7 @@ const SINGLE_ATTEMPT_STEP_CONFIG = {
  * requests hit Google at once. Too many and Google throttles the redirect
  * lookups, which turns a fast check into a failed one.
  */
-const LIVE_KEYWORDS_PER_BATCH = 5;
+const LIVE_KEYWORDS_PER_BATCH = 3;
 
 type KeywordEntry = { id: string; keyword: string };
 type RankCheckResultWithDevice = RankCheckResult & {
