@@ -17,6 +17,12 @@ import {
   type DataforseoApiResponse,
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import {
+  findTargetDomainByResolving,
+  isOpaqueGoogleRedirect,
+  resolveOpaqueRedirect,
+} from "@/server/lib/dataforseo/serp-domain-resolver";
 
 /**
  * DataForSEO's `depth` is the number of organic results to return, not the
@@ -38,7 +44,10 @@ const serpSnapshotItemSchema = z
     // People Also Ask blocks nest their questions under items[].
     items: z
       .array(
-        z.object({ title: z.string().nullable().optional() }).passthrough(),
+        z.union([
+          z.object({ title: z.string().nullable().optional() }).passthrough(),
+          z.string(),
+        ]),
       )
       .nullable()
       .optional(),
@@ -129,7 +138,9 @@ function buildRankCheckResult(
       items
         .filter((item) => item.type === "people_also_ask")
         .flatMap((item) => item.items ?? [])
-        .map((element) => element.title?.trim() ?? "")
+        .map((element) =>
+        typeof element === "string" ? "" : (element.title?.trim() ?? ""),
+      )
         .filter(Boolean),
     ),
   ];
@@ -147,6 +158,56 @@ function buildRankCheckResult(
     serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
     paaQuestions,
   };
+}
+
+/**
+ * How many results the domain resolver may look at per keyword.
+ *
+ * Each unresolved candidate costs one outbound request to Google, and a
+ * Cloudflare Worker invocation only gets a limited number of subrequests, so
+ * the default stops at the top 25 (two and a half pages). Raise it for
+ * self-hosted deployments that track deeper positions.
+ */
+async function serpResolveLimit(): Promise<number> {
+  const raw = (await getOptionalEnvValue("RANK_CHECK_SERP_RESOLVE_LIMIT"))?.trim();
+  const parsed = Number(raw);
+  if (!raw || !Number.isFinite(parsed) || parsed <= 0) return 25;
+  return Math.floor(parsed);
+}
+
+/**
+ * Builds the rank check result, falling back to resolving Google's opaque
+ * result links when DataForSEO reports the domain as "google.com".
+ *
+ * The direct match is tried first and costs nothing; the resolution only
+ * runs when it fails and the payload really contains opaque links.
+ */
+async function buildRankCheckResultResolving(
+  input: { keywordId: string; keyword: string; targetDomain: string },
+  items: SerpLiveItem[],
+): Promise<RankCheckResult> {
+  const direct = buildRankCheckResult(input, items);
+  if (direct.position !== null) return direct;
+
+  const opaque = items.filter((item) => isOpaqueGoogleRedirect(item.url));
+  if (opaque.length === 0) return direct;
+
+  const match = await findTargetDomainByResolving(
+    opaque.map((item) => ({
+      rankGroup: item.rank_group ?? null,
+      url: item.url ?? null,
+    })),
+    input.targetDomain,
+    {
+      resolve: (url) => resolveOpaqueRedirect(url),
+      // Every unresolved candidate costs one request to Google, so the
+      // look-ahead is bounded. RANK_CHECK_SERP_RESOLVE_LIMIT tunes it.
+      limit: await serpResolveLimit(),
+    },
+  );
+  if (!match) return direct;
+
+  return { ...direct, position: match.position, url: match.url };
 }
 
 export async function fetchRankCheckSerp(input: {
@@ -184,7 +245,7 @@ export async function fetchRankCheckSerp(input: {
   );
 
   return {
-    data: buildRankCheckResult(input, items),
+    data: await buildRankCheckResultResolving(input, items),
     billing: buildTaskBilling(task),
   };
 }
@@ -336,7 +397,10 @@ export async function fetchRankCheckTaskResult(input: {
     task,
     serpSnapshotItemSchema,
   );
-  return { status: "completed", result: buildRankCheckResult(input, items) };
+  return {
+    status: "completed",
+    result: await buildRankCheckResultResolving(input, items),
+  };
 }
 
 export async function fetchLocalSerp(input: {

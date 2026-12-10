@@ -221,7 +221,13 @@ export function parseTaskItems<T extends z.ZodTypeAny>(
 ): Array<z.infer<T>> {
   const first = task.result?.[0];
   const items = isRecord(first) ? first.items : [];
-  const parsed = z.array(itemSchema).safeParse(items ?? []);
+  // DataForSEO occasionally puts a bare string in the items array (a label
+  // or a nested value that was serialised as text). Those entries carry no
+  // ranking data, so they are dropped instead of failing the whole payload.
+  const objectItems = (Array.isArray(items) ? items : []).filter(
+    (item): item is Record<string, unknown> => isRecord(item),
+  );
+  const parsed = z.array(itemSchema).safeParse(objectItems);
   if (!parsed.success) {
     console.error(
       `dataforseo.${endpoint}.invalid-payload`,
