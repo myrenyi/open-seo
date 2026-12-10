@@ -17,12 +17,6 @@ import {
   type DataforseoApiResponse,
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
-import {
-  findTargetDomainByResolving,
-  isOpaqueGoogleRedirect,
-  resolveOpaqueRedirect,
-} from "@/server/lib/dataforseo/serp-domain-resolver";
 
 /**
  * DataForSEO's `depth` is the number of organic results to return, not the
@@ -210,33 +204,15 @@ function buildRankCheckResult(
 }
 
 /**
- * Minimum share of the SERP that must resolve before a "not found" counts.
+ * Share of the SERP whose real host may stay unreadable before a "not
+ * ranking" verdict is treated as unknown.
  *
- * Google throttles the redirect lookups under load; below this share the
- * result set was never really searched, so the keyword must not be
- * recorded as "not ranking".
+ * The unreadable ones are social and video results; they never hold the
+ * tracked site's own pages, so a couple of them are harmless — but a page
+ * that is mostly unreadable means the payload was not usable at all.
  */
-const MIN_RESOLVED_COVERAGE = 0.6;
+const MAX_UNREADABLE_SHARE = 0.6;
 
-/**
- * How many results the domain resolver may look at per keyword.
- *
- * Each unresolved candidate costs one outbound request to Google, and a
- * Cloudflare Worker invocation only gets a limited number of subrequests, so
- * the default stops at the top 25 (two and a half pages). Raise it for
- * self-hosted deployments that track deeper positions.
- */
-async function serpResolveLimit(depth: number): Promise<number> {
-  const raw = (await getOptionalEnvValue("RANK_CHECK_SERP_RESOLVE_LIMIT"))?.trim();
-  const parsed = Number(raw);
-  if (!raw || !Number.isFinite(parsed) || parsed <= 0) {
-    // Google only lets a handful of redirect lookups through per window, so
-    // looking further ahead than this mostly burns time. Deeper positions
-    // come from Search Console instead.
-    return Math.min(10, depth);
-  }
-  return Math.floor(parsed);
-}
 
 /**
  * Builds the rank check result, falling back to resolving Google's opaque
@@ -258,47 +234,18 @@ async function buildRankCheckResultResolving(
   const direct = buildRankCheckResult(input, items);
   if (direct.position !== null) return direct;
 
-  // Only organic results carry a ranking. People-also-ask blocks, the AI
-  // overview and the other SERP elements also carry a Google link, and
-  // sorting them in by rank_group would push the real results out of the
-  // resolver's look-ahead budget.
-  const opaque = items.filter(
-    (item) => item.type === "organic" && isOpaqueGoogleRedirect(item.url),
-  );
-  if (opaque.length === 0) return direct;
-
-  // Only the results whose real host could not be read from the
-  // breadcrumb are worth a Google lookup — the rest were already matched
-  // (and did not match).
-  const unknownHost = opaque.filter(
+  // No match. Before calling that "not ranking", check how much of the
+  // result set we could actually read: the results whose host could not be
+  // recovered are the social and video hits (Facebook, Pinterest, TikTok,
+  // YouTube), which never carry the tracked site's own pages. If a large
+  // share of the page is unreadable, the answer is "unknown", not "not
+  // ranking" — flag it so the caller keeps it out of the history.
+  const organic = items.filter((item) => item.type === "organic");
+  if (organic.length === 0) return direct;
+  const unknown = organic.filter(
     (item) => extractResultHost(item).host === null,
-  );
-  if (unknownHost.length === 0) return direct;
-
-  let coverage = { resolved: 0, total: 0 };
-  const match = await findTargetDomainByResolving(
-    unknownHost.map((item) => ({
-      rankGroup: item.rank_group ?? null,
-      url: item.url ?? null,
-    })),
-    input.targetDomain,
-    {
-      resolve: (url) => resolveOpaqueRedirect(url),
-      // Every unresolved candidate costs one request to Google, so the
-      // look-ahead is bounded. RANK_CHECK_SERP_RESOLVE_LIMIT tunes it.
-      limit: await serpResolveLimit(input.depth),
-      onCoverage: (value) => {
-        coverage = value;
-      },
-    },
-  );
-  if (match) return { ...direct, position: match.position, url: match.url };
-
-  // Google throttles the redirect lookups under load and answers with a
-  // bot-check page instead of the destination. When too few candidates
-  // came back, "not found" means "not looked at", not "not ranking" —
-  // flag it so the caller keeps it out of the history.
-  if (coverage.total > 0 && coverage.resolved / coverage.total < MIN_RESOLVED_COVERAGE) {
+  ).length;
+  if (unknown / organic.length > MAX_UNREADABLE_SHARE) {
     return { ...direct, unverified: true };
   }
 
