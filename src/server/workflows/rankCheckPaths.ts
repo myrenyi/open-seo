@@ -16,8 +16,22 @@ import { pgStep } from "@/server/workflows/pgStep";
 
 const SINGLE_ATTEMPT_STEP_CONFIG = {
   retries: { limit: 0, delay: "1 second" as const },
-  timeout: "2 minutes" as const,
+  // Every keyword may need one Google lookup per SERP result to recover the
+  // real domain behind Google's opaque redirect, so a batch takes minutes
+  // rather than seconds. Two minutes was not enough — the step timed out
+  // mid-batch and the run died after 20 of 221 keywords.
+  timeout: "5 minutes" as const,
 };
+
+/**
+ * Keywords checked per live step.
+ *
+ * Smaller than the queued path's batch on purpose: each keyword resolves
+ * its SERP candidates concurrently, so the batch size decides how many
+ * requests hit Google at once. Too many and Google throttles the redirect
+ * lookups, which turns a fast check into a failed one.
+ */
+const LIVE_KEYWORDS_PER_BATCH = 5;
 
 type KeywordEntry = { id: string; keyword: string };
 type RankCheckResultWithDevice = RankCheckResult & {
@@ -28,7 +42,17 @@ function mapResultsToSnapshotRows(
   runId: string,
   results: RankCheckResultWithDevice[],
 ) {
-  return results.map((r) => ({
+  // A result whose SERP could not be resolved reliably must not become a
+  // snapshot: it would claim "no ranking" for a keyword the site may well
+  // rank for. Leaving it out keeps the history honest.
+  const verified = results.filter((r) => !r.unverified);
+  const skipped = results.length - verified.length;
+  if (skipped > 0) {
+    console.warn(
+      `[rank-check] ${runId} skipped ${skipped} keyword(s): Google's redirect lookups were throttled, so the domain could not be resolved`,
+    );
+  }
+  return verified.map((r) => ({
     runId,
     trackingKeywordId: r.keywordId,
     keyword: r.keyword,
@@ -130,10 +154,10 @@ export async function runLiveCheck(
   step: WorkflowStep,
   ctx: CheckContext,
 ): Promise<void> {
-  for (let i = 0; i < ctx.keywords.length; i += KEYWORDS_PER_BATCH) {
-    const keywordBatch = ctx.keywords.slice(i, i + KEYWORDS_PER_BATCH);
+  for (let i = 0; i < ctx.keywords.length; i += LIVE_KEYWORDS_PER_BATCH) {
+    const keywordBatch = ctx.keywords.slice(i, i + LIVE_KEYWORDS_PER_BATCH);
     const batchTasks = expandToTaskInputs(keywordBatch, ctx.devices);
-    const batchIndex = Math.floor(i / KEYWORDS_PER_BATCH);
+    const batchIndex = Math.floor(i / LIVE_KEYWORDS_PER_BATCH);
     const keywordsChecked = i + keywordBatch.length;
 
     await pgStep(
@@ -165,11 +189,18 @@ const QUEUED_POLL_INTERVALS = [
   "3 minutes",
 ] as const;
 
-/** Concurrent task_get requests within a collect step. */
-const TASK_GET_CONCURRENCY = 25;
+
 
 /** Max task_get calls per collect round (bounds one round's fan-out). */
 const TASK_GETS_PER_COLLECT = 500;
+
+/**
+ * Concurrent task_get calls per collect round.
+ *
+ * Each collected task also resolves its SERP candidates, so this doubles as
+ * the cap on how many Google lookups run at the same time.
+ */
+const TASK_GET_CONCURRENCY = 5;
 
 // Collect steps may issue hundreds of task_get calls, so they get more room
 // than SINGLE_ATTEMPT_STEP_CONFIG's 2-minute timeout. Unlike the metered
@@ -377,9 +408,9 @@ export async function runQueuedCheck(
     `[rank-check] ${ctx.runId} live fallback for ${stragglers.length} task(s)`,
   );
 
-  for (let i = 0; i < stragglers.length; i += KEYWORDS_PER_BATCH) {
-    const batch = stragglers.slice(i, i + KEYWORDS_PER_BATCH);
-    const batchIndex = Math.floor(i / KEYWORDS_PER_BATCH);
+  for (let i = 0; i < stragglers.length; i += LIVE_KEYWORDS_PER_BATCH) {
+    const batch = stragglers.slice(i, i + LIVE_KEYWORDS_PER_BATCH);
+    const batchIndex = Math.floor(i / LIVE_KEYWORDS_PER_BATCH);
 
     stats.fallbackChecked += await pgStep(
       step,

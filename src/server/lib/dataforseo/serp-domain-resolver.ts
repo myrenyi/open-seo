@@ -23,7 +23,7 @@ const OPAQUE_REDIRECT = /^https?:\/\/(www\.)?google\.[a-z.]+\/goto\?/i;
 const MAX_REDIRECT_HOPS = 3;
 
 /** Backoff between retries of a bot-checked redirect. */
-const RETRY_BACKOFF_MS = 400;
+const RETRY_BACKOFF_MS = 700;
 
 /**
  * A browser user agent — Google serves the redirect target differently to
@@ -138,6 +138,14 @@ export type ResolvedTarget = {
   url: string;
 };
 
+/** How much of the result set could be resolved. */
+export type ResolutionCoverage = {
+  /** Candidates whose real destination was recovered. */
+  resolved: number;
+  /** Candidates that were looked at in total. */
+  total: number;
+};
+
 /**
  * Finds the tracked domain among opaque results by resolving their real
  * destinations.
@@ -154,9 +162,11 @@ export async function findTargetDomainByResolving(
     concurrency?: number;
     /** How many candidates to look at at most. */
     limit?: number;
+    /** Reports how many candidates were resolved. */
+    onCoverage?: (coverage: ResolutionCoverage) => void;
   },
 ): Promise<ResolvedTarget | null> {
-  const concurrency = Math.max(1, options.concurrency ?? 8);
+  const concurrency = Math.max(1, options.concurrency ?? 2);
   const limit = options.limit ?? Number.POSITIVE_INFINITY;
 
   const usable = candidates
@@ -164,6 +174,7 @@ export async function findTargetDomainByResolving(
     .sort((a, b) => (a.rankGroup ?? Number.MAX_SAFE_INTEGER) - (b.rankGroup ?? Number.MAX_SAFE_INTEGER))
     .slice(0, limit);
 
+  let resolvedCount = 0;
   for (let index = 0; index < usable.length; index += concurrency) {
     const batch = usable.slice(index, index + concurrency);
     const resolved = await Promise.all(
@@ -183,6 +194,12 @@ export async function findTargetDomainByResolving(
         };
       }),
     );
+
+    resolvedCount += resolved.filter((entry) => entry !== null).length;
+    options.onCoverage?.({
+      resolved: resolvedCount,
+      total: usable.length,
+    });
 
     const hit = resolved
       .filter(

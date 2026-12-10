@@ -117,6 +117,12 @@ export interface RankCheckResult {
   serpFeatures: string[];
   /** The People Also Ask questions Google showed for this query. */
   paaQuestions: string[];
+  /**
+   * True when Google blocked so many of the redirect lookups that the result
+   * set could not be searched reliably. Such a result must not be stored:
+   * it would record "no ranking" for a keyword that may well rank.
+   */
+  unverified?: boolean;
 }
 
 function buildRankCheckResult(
@@ -159,6 +165,15 @@ function buildRankCheckResult(
     paaQuestions,
   };
 }
+
+/**
+ * Minimum share of the SERP that must resolve before a "not found" counts.
+ *
+ * Google throttles the redirect lookups under load; below this share the
+ * result set was never really searched, so the keyword must not be
+ * recorded as "not ranking".
+ */
+const MIN_RESOLVED_COVERAGE = 0.6;
 
 /**
  * How many results the domain resolver may look at per keyword.
@@ -206,6 +221,7 @@ async function buildRankCheckResultResolving(
   );
   if (opaque.length === 0) return direct;
 
+  let coverage = { resolved: 0, total: 0 };
   const match = await findTargetDomainByResolving(
     opaque.map((item) => ({
       rankGroup: item.rank_group ?? null,
@@ -217,11 +233,22 @@ async function buildRankCheckResultResolving(
       // Every unresolved candidate costs one request to Google, so the
       // look-ahead is bounded. RANK_CHECK_SERP_RESOLVE_LIMIT tunes it.
       limit: await serpResolveLimit(input.depth),
+      onCoverage: (value) => {
+        coverage = value;
+      },
     },
   );
-  if (!match) return direct;
+  if (match) return { ...direct, position: match.position, url: match.url };
 
-  return { ...direct, position: match.position, url: match.url };
+  // Google throttles the redirect lookups under load and answers with a
+  // bot-check page instead of the destination. When too few candidates
+  // came back, "not found" means "not looked at", not "not ranking" —
+  // flag it so the caller keeps it out of the history.
+  if (coverage.total > 0 && coverage.resolved / coverage.total < MIN_RESOLVED_COVERAGE) {
+    return { ...direct, unverified: true };
+  }
+
+  return direct;
 }
 
 export async function fetchRankCheckSerp(input: {
