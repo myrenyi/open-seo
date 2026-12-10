@@ -216,10 +216,11 @@ function makeDeviceColumn(
       if (live.position === null && live.previousPosition === null) {
         const gsc = gscPositions?.[row.original.keyword.trim().toLowerCase()];
         if (gsc) {
+          const deviceLabel = device === "desktop" ? "电脑端" : "移动端";
           return (
             <span
               className="inline-flex items-center gap-1"
-              title={`Search Console ${countryLabel ?? "目标市场"}平均排名：第 ${gsc.position.toFixed(1)} 位（${gsc.impressions} 次展示 / ${gsc.clicks} 次点击）。实时 SERP 未取到域名，已用 GSC 数据兜底。`}
+              title={`Search Console · ${countryLabel ?? "目标市场"} · ${deviceLabel} · 近 28 天平均排名：第 ${gsc.position.toFixed(1)} 位（${gsc.impressions} 次展示 / ${gsc.clicks} 次点击）。实时快照未取到域名，此处用 GSC 数据兜底。`}
             >
               <span className="font-mono text-xs">{gsc.position.toFixed(1)}</span>
               <span className="badge badge-xs border-0 bg-info/15 text-info">

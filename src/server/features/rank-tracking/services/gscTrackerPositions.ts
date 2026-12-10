@@ -62,7 +62,12 @@ export async function getTrackerGscPositions(input: {
       const keyword = row.keys?.[0]?.trim();
       if (!keyword) continue;
       const device = (row.keys?.[1] ?? "").toUpperCase();
-      const bucket = device === "MOBILE" ? mobile : desktop;
+      // Search Console reports DESKTOP / MOBILE / TABLET; the tracker only
+      // watches desktop and mobile, so tablet rows are left out instead of
+      // being folded into one of them.
+      const bucket =
+        device === "MOBILE" ? mobile : device === "DESKTOP" ? desktop : null;
+      if (!bucket) continue;
       const key = keyword.toLowerCase();
       const existing = bucket[key];
       // Search Console reports one row per (query, device); a keyword can
