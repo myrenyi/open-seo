@@ -27,6 +27,7 @@ import {
   type KeywordTrendTarget,
 } from "./KeywordTrendModal";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
+import type { GscTrackerPosition } from "@/types/schemas/rank-tracking";
 
 export function RankTrackingTable({
   totalCount,
@@ -43,6 +44,7 @@ export function RankTrackingTable({
   serpDepth,
   onCheckKeyword,
   onCheckSelected,
+  gscPositions,
 }: {
   totalCount: number;
   rows: RankTrackingRow[];
@@ -60,6 +62,8 @@ export function RankTrackingTable({
   onCheckKeyword: (row: RankTrackingRow) => void;
   /** Run a rank check for the rows currently ticked in the table. */
   onCheckSelected: (keywordIds: string[]) => void;
+  /** Search Console positions for the tracker's market, keyed by keyword. */
+  gscPositions?: Record<string, GscTrackerPosition>;
 }) {
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
@@ -88,6 +92,7 @@ export function RankTrackingTable({
     onKeywordClick: handleKeywordClick,
     onCheckKeyword,
     locationName,
+    gscPositions,
   });
 
   const visibleRows = useMemo(

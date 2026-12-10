@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { detectKeywordLanguage } from "@/shared/text-language";
+import type { GscTrackerPosition } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import {
   CpcCell,
@@ -149,6 +150,46 @@ function makeKeywordColumn(
   };
 }
 
+/**
+ * Search Console's own ranking for the query in the tracker's market.
+ *
+ * Free, unlimited and exact — Google's average position over the period,
+ * for the country the tracker watches. The live SERP column answers a
+ * different question (where does the site sit right now), so both are shown.
+ */
+function makeGscPositionColumn(
+  positions: Record<string, GscTrackerPosition> | undefined,
+): ColumnDef<RankTrackingRow> {
+  return {
+    id: "gscPosition",
+    accessorFn: (row) =>
+      positions?.[row.keyword.trim().toLowerCase()]?.position ?? undefined,
+    header: ({ column }) => (
+      <SortableHeader column={column} label="GSC 排名" id="gscPosition" />
+    ),
+    size: 100,
+    cell: ({ row }) => {
+      const entry = positions?.[row.original.keyword.trim().toLowerCase()];
+      if (!entry) {
+        return (
+          <span className="text-xs text-base-content/40" title="Search Console 没有该词的美国区数据">
+            —
+          </span>
+        );
+      }
+      return (
+        <span
+          className="font-mono text-xs"
+          title={`Search Console 美国区平均排名：第 ${entry.position.toFixed(1)} 位（${entry.impressions} 次展示 / ${entry.clicks} 次点击）`}
+        >
+          {entry.position.toFixed(1)}
+        </span>
+      );
+    },
+    sortUndefined: "last",
+  };
+}
+
 function makeDeviceColumn(
   device: "desktop" | "mobile",
 ): ColumnDef<RankTrackingRow> {
@@ -251,6 +292,8 @@ export function useRankTrackingColumns(options: {
   onKeywordClick: (row: RankTrackingRow) => void;
   onCheckKeyword: (row: RankTrackingRow) => void;
   locationName?: string | null;
+  /** Search Console positions for the tracker's market, keyed by keyword. */
+  gscPositions?: Record<string, GscTrackerPosition>;
 }): ColumnDef<RankTrackingRow>[] {
   const {
     showDesktop,
@@ -260,6 +303,7 @@ export function useRankTrackingColumns(options: {
     onKeywordClick,
     onCheckKeyword,
     locationName,
+    gscPositions,
   } = options;
   const locationLabel = locationName
     ? formatLocationLabel(locationName, 2)
@@ -278,6 +322,7 @@ export function useRankTrackingColumns(options: {
       cols.push(makeUrlColumn("mobile", domain));
     }
     cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
+    cols.push(makeGscPositionColumn(gscPositions));
     cols.push(makeCheckColumn(onCheckKeyword));
     if (showDesktop) {
       cols.push(makeSerpColumn("desktop"));

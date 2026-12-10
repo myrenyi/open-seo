@@ -19,6 +19,7 @@ import { ProjectRepository } from "@/server/features/projects/repositories/Proje
 import { fetchAllGscQueries } from "@/server/features/gsc/gscQueryFetcher";
 import { GscConnectionRepository } from "@/server/features/gsc/repositories/GscConnectionRepository";
 import { resolveDateRange } from "@/server/features/gsc/searchAnalytics";
+import { getTrackerGscPositions as fetchTrackerGscPositions } from "@/server/features/rank-tracking/services/gscTrackerPositions";
 
 import {
   getConfigsSchema,
@@ -173,6 +174,49 @@ export const getLatestRankResults = createServerFn({ method: "POST" })
       context.projectId,
       data.comparePeriod,
     );
+  });
+
+/**
+ * Search Console positions for the tracker's market.
+ *
+ * The live SERP snapshot is the only source that shows a rank for a query
+ * the site has never seen, but recovering the domain behind Google's opaque
+ * redirect is throttled. Search Console's own per-country average is free,
+ * unlimited and exact — it is what "how does this site rank in the US"
+ * actually means.
+ */
+export const getTrackerGscPositions = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    z.object({
+      projectId: z.string().uuid(),
+      configId: z.string().uuid(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const config = await RankTrackingRepository.getConfigById({
+      configId: data.configId,
+      projectId: context.projectId,
+    });
+    if (!config) {
+      throw new AppError("NOT_FOUND", "追踪配置不存在");
+    }
+    const { startDate, endDate } = resolveDateRange({
+      dateRange: "last_28_days",
+    });
+    try {
+      return await fetchTrackerGscPositions({
+        projectId: context.projectId,
+        locationCode: config.locationCode,
+        startDate,
+        endDate,
+      });
+    } catch (error) {
+      // No Search Console connection, or the grant died — the live SERP
+      // positions still work, so this is not a hard failure.
+      console.info("[rank-tracking] GSC positions unavailable:", error);
+      return { countryCode: null, rows: {} };
+    }
   });
 
 export const getLatestRankRun = createServerFn({ method: "POST" })

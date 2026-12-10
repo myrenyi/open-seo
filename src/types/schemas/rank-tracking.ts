@@ -38,6 +38,20 @@ export interface RankTrackingDeviceResult {
   paaQuestions: string[];
 }
 
+/**
+ * Search Console's own ranking for a query in one country.
+ *
+ * Google's average position over the period, for real users in the market
+ * the tracker watches. Free and unlimited — the live SERP snapshot cannot
+ * always recover the domain behind Google's opaque redirect.
+ */
+export interface GscTrackerPosition {
+  /** Average position, same scale the Search Console report uses. */
+  position: number;
+  impressions: number;
+  clicks: number;
+}
+
 export interface RankTrackingRow {
   trackingKeywordId: string;
   keyword: string;
