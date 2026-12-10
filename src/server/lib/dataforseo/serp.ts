@@ -58,6 +58,7 @@ const serpSnapshotItemSchema = z
     url: z.string().nullable().optional(),
     description: z.string().nullable().optional(),
     breadcrumb: z.string().nullable().optional(),
+    website_name: z.string().nullable().optional(),
     etv: z.number().nullable().optional(),
     estimated_paid_traffic_cost: z.number().nullable().optional(),
     backlinks_info: z
@@ -125,14 +126,52 @@ export interface RankCheckResult {
   unverified?: boolean;
 }
 
+/**
+ * Recovers a result's real host and landing URL.
+ *
+ * Google hides the destination of a result behind an opaque redirect
+ * (google.com/goto?url=...), so DataForSEO reports every domain as
+ * "google.com". The breadcrumb still starts with the real URL
+ * ("https://example.com › section › page"), and the site name is the bare
+ * domain for many results — either one is enough to recognise the site
+ * without asking Google to resolve anything.
+ */
+export function extractResultHost(item: SerpLiveItem): {
+  host: string | null;
+  url: string | null;
+} {
+  const breadcrumb = (item.breadcrumb ?? "").trim();
+  if (/^https?:\/\//i.test(breadcrumb)) {
+    const first = breadcrumb.split(" › ")[0].trim();
+    try {
+      const parsed = new URL(first);
+      return { host: parsed.hostname.toLowerCase(), url: parsed.href };
+    } catch {
+      // Fall through to the site name.
+    }
+  }
+
+  const siteName = (item.website_name ?? "").trim();
+  if (/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(siteName)) {
+    return { host: siteName.toLowerCase(), url: null };
+  }
+
+  return { host: null, url: null };
+}
+
 function buildRankCheckResult(
   input: { keywordId: string; keyword: string; targetDomain: string },
   items: SerpLiveItem[],
 ): RankCheckResult {
   const target = input.targetDomain.toLowerCase();
+  // Prefer the host recovered from the breadcrumb: it is the result's real
+  // domain, while item.domain is "google.com" for every result whose
+  // destination Google hides.
   const organicMatch = items.find((item) => {
-    if (item.type !== "organic" || item.domain == null) return false;
-    const domain = item.domain.toLowerCase();
+    if (item.type !== "organic") return false;
+    const { host } = extractResultHost(item);
+    const domain = host ?? item.domain?.toLowerCase() ?? null;
+    if (!domain) return false;
     return domain === target || domain.endsWith(`.${target}`);
   });
 
@@ -160,7 +199,11 @@ function buildRankCheckResult(
     position: organicMatch
       ? (organicMatch.rank_group ?? organicMatch.rank_absolute ?? null)
       : null,
-    url: organicMatch?.url ?? null,
+    // The recovered landing page is the real one; the raw item URL is
+    // Google's opaque redirect.
+    url: organicMatch
+      ? (extractResultHost(organicMatch).url ?? organicMatch.url ?? null)
+      : null,
     serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
     paaQuestions,
   };
@@ -224,9 +267,17 @@ async function buildRankCheckResultResolving(
   );
   if (opaque.length === 0) return direct;
 
+  // Only the results whose real host could not be read from the
+  // breadcrumb are worth a Google lookup — the rest were already matched
+  // (and did not match).
+  const unknownHost = opaque.filter(
+    (item) => extractResultHost(item).host === null,
+  );
+  if (unknownHost.length === 0) return direct;
+
   let coverage = { resolved: 0, total: 0 };
   const match = await findTargetDomainByResolving(
-    opaque.map((item) => ({
+    unknownHost.map((item) => ({
       rankGroup: item.rank_group ?? null,
       url: item.url ?? null,
     })),

@@ -103,7 +103,9 @@ describe("resolveOpaqueRedirect", () => {
     const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error("boom"));
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await resolveOpaqueRedirect(OPAQUE("TOKEN1"))).toBeNull();
+    // One attempt: the retry backoff is measured in seconds and the real
+    // resolver waits for Google's block to lift.
+    expect(await resolveOpaqueRedirect(OPAQUE("TOKEN1"), fetchMock, 1)).toBeNull();
   });
 });
 
