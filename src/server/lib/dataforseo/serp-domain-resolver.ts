@@ -22,8 +22,15 @@ const OPAQUE_REDIRECT = /^https?:\/\/(www\.)?google\.[a-z.]+\/goto\?/i;
 /** How many redirects to follow before giving up. */
 const MAX_REDIRECT_HOPS = 3;
 
-/** Backoff between retries of a bot-checked redirect. */
-const RETRY_BACKOFF_MS = 700;
+/**
+ * Backoff between retries of a bot-checked redirect.
+ *
+ * Google answers a blocked lookup with the bot-check page in under a second
+ * and lets the same link through again about 20 seconds later. A backoff
+ * that stays inside that window only burns attempts, so the first retries
+ * are quick and the later ones wait long enough for the block to lift.
+ */
+const RETRY_BACKOFF_MS = [2000, 4000, 8000, 15000, 25000];
 
 /**
  * A browser user agent — Google serves the redirect target differently to
@@ -67,7 +74,7 @@ async function routeThroughProxy(url: string): Promise<string> {
 export async function resolveOpaqueRedirect(
   url: string,
   fetchImpl: typeof fetch = fetch,
-  attempts = 4,
+  attempts = 6,
 ): Promise<string | null> {
   for (let attempt = 0; attempt < Math.max(1, attempts); attempt += 1) {
     const resolved = await followOpaqueRedirect(url, fetchImpl);
@@ -76,9 +83,9 @@ export async function resolveOpaqueRedirect(
     // page instead of the redirect; a retry a moment later gets the real
     // destination.
     if (attempt < attempts - 1) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, RETRY_BACKOFF_MS * (attempt + 1)),
-      );
+      const wait =
+        RETRY_BACKOFF_MS[Math.min(attempt, RETRY_BACKOFF_MS.length - 1)];
+      await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
   return null;

@@ -187,7 +187,10 @@ async function serpResolveLimit(depth: number): Promise<number> {
   const raw = (await getOptionalEnvValue("RANK_CHECK_SERP_RESOLVE_LIMIT"))?.trim();
   const parsed = Number(raw);
   if (!raw || !Number.isFinite(parsed) || parsed <= 0) {
-    return Math.min(50, Math.max(10, depth));
+    // Google only lets a handful of redirect lookups through per window, so
+    // looking further ahead than this mostly burns time. Deeper positions
+    // come from Search Console instead.
+    return Math.min(10, depth);
   }
   return Math.floor(parsed);
 }
