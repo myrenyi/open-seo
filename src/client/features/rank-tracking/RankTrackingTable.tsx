@@ -63,7 +63,12 @@ export function RankTrackingTable({
   /** Run a rank check for the rows currently ticked in the table. */
   onCheckSelected: (keywordIds: string[]) => void;
   /** Search Console positions for the tracker's market, keyed by keyword. */
-  gscPositions?: Record<string, GscTrackerPosition>;
+  gscPositions?: {
+    desktop?: Record<string, GscTrackerPosition>;
+    mobile?: Record<string, GscTrackerPosition>;
+  };
+  /** Human-readable name of the market the tracker watches. */
+  countryLabel?: string;
 }) {
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);

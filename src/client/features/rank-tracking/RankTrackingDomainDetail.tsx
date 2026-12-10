@@ -8,6 +8,7 @@ import {
   estimateRankCheckCost,
   getTrackerGscPositions,
 } from "@/serverFunctions/rank-tracking";
+import { getLocationLabel } from "@/shared/keyword-locations";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { getCustomerPlanStatus } from "@/client/features/billing/plan-detection";
@@ -121,6 +122,7 @@ export function RankTrackingDomainDetail({
   // Search Console positions for this tracker's market: free, unlimited and
   // exact — the live SERP snapshot cannot always recover the domain behind
   // Google's opaque redirect.
+  const locationLabel = getLocationLabel(config.locationCode);
   const { data: gscPositionData } = useQuery({
     queryKey: ["rankTrackerGscPositions", projectId, config.id],
     queryFn: () =>
@@ -398,7 +400,11 @@ export function RankTrackingDomainDetail({
               onCheckSelected={(keywordIds) =>
                 requestCheck(keywordIds.length, keywordIds)
               }
-              gscPositions={gscPositionData?.rows}
+              gscPositions={{
+                desktop: gscPositionData?.desktop,
+                mobile: gscPositionData?.mobile,
+              }}
+              countryLabel={locationLabel}
             />
           )}
         </div>

@@ -42,6 +42,16 @@ export function formatLocationLabel(
 const ISO_COUNTRY_OVERRIDES: Record<string, string> = { UK: "GB" };
 
 /**
+ * The display name of a market, e.g. 2840 -> "美国".
+ */
+export function getLocationLabel(locationCode: number): string {
+  return (
+    LOCATION_OPTIONS.find((option) => option.code === locationCode)?.label ??
+    "未知市场"
+  );
+}
+
+/**
  * Lowercase ISO 3166-1 alpha-2 code for a country location_code — the format
  * DataForSEO's per-country endpoints (e.g. SERP locations) require.
  */

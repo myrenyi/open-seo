@@ -16,8 +16,9 @@ import type { GscTrackerPosition } from "@/types/schemas/rank-tracking";
 export type GscTrackerPositions = {
   /** The Search Console country code the data was filtered to. */
   countryCode: string | null;
-  /** Query (lowercased) -> position. */
-  rows: Record<string, GscTrackerPosition>;
+  /** Query (lowercased) -> position, per device. */
+  desktop: Record<string, GscTrackerPosition>;
+  mobile: Record<string, GscTrackerPosition>;
 };
 
 /** Search Console returns at most this many rows per request. */
@@ -40,15 +41,16 @@ export async function getTrackerGscPositions(input: {
 }): Promise<GscTrackerPositions> {
   const alpha2 = getIsoCountryCode(input.locationCode);
   const countryCode = getGscCountryCode(input.locationCode, alpha2);
-  if (!countryCode) return { countryCode: null, rows: {} };
+  if (!countryCode) return { countryCode: null, desktop: {}, mobile: {} };
 
-  const rows: Record<string, GscTrackerPosition> = {};
+  const desktop: Record<string, GscTrackerPosition> = {};
+  const mobile: Record<string, GscTrackerPosition> = {};
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = await GscService.getPerformance({
       projectId: input.projectId,
       startDate: input.startDate,
       endDate: input.endDate,
-      dimensions: ["query"],
+      dimensions: ["query", "device"],
       filters: [
         { dimension: "country", operator: "equals", expression: countryCode },
       ],
@@ -59,7 +61,14 @@ export async function getTrackerGscPositions(input: {
     for (const row of result.rows) {
       const keyword = row.keys?.[0]?.trim();
       if (!keyword) continue;
-      rows[keyword.toLowerCase()] = {
+      const device = (row.keys?.[1] ?? "").toUpperCase();
+      const bucket = device === "MOBILE" ? mobile : desktop;
+      const key = keyword.toLowerCase();
+      const existing = bucket[key];
+      // Search Console reports one row per (query, device); a keyword can
+      // still come back twice, so keep the better (lower) position.
+      if (existing && existing.position <= row.position) continue;
+      bucket[key] = {
         position: row.position,
         impressions: row.impressions,
         clicks: row.clicks,
@@ -69,5 +78,5 @@ export async function getTrackerGscPositions(input: {
     if (result.rows.length < PAGE_SIZE) break;
   }
 
-  return { countryCode, rows };
+  return { countryCode, desktop, mobile };
 }

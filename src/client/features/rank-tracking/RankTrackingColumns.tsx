@@ -192,17 +192,45 @@ function makeGscPositionColumn(
 
 function makeDeviceColumn(
   device: "desktop" | "mobile",
+  gscPositions?: Record<string, GscTrackerPosition>,
+  countryLabel?: string,
 ): ColumnDef<RankTrackingRow> {
   const id = device === "desktop" ? "desktopPosition" : "mobilePosition";
   return {
     id,
-    accessorFn: (row) => row[device].position ?? undefined,
+    accessorFn: (row) =>
+      row[device].position ??
+      gscPositions?.[row.keyword.trim().toLowerCase()]?.position ??
+      undefined,
     header: ({ column }) => (
       <SortableHeader column={column} label="排名" id={id} />
     ),
     size: 120,
     maxSize: 140,
-    cell: ({ row }) => <DeviceRankCell result={row.original[device]} />,
+    cell: ({ row }) => {
+      const live = row.original[device];
+      // The live snapshot only lands when Google lets us recover the domain
+      // behind its opaque redirect. When it does not, Search Console's own
+      // ranking for the same market is the next best answer — showing it
+      // beats showing an empty cell.
+      if (live.position === null && live.previousPosition === null) {
+        const gsc = gscPositions?.[row.original.keyword.trim().toLowerCase()];
+        if (gsc) {
+          return (
+            <span
+              className="inline-flex items-center gap-1"
+              title={`Search Console ${countryLabel ?? "目标市场"}平均排名：第 ${gsc.position.toFixed(1)} 位（${gsc.impressions} 次展示 / ${gsc.clicks} 次点击）。实时 SERP 未取到域名，已用 GSC 数据兜底。`}
+            >
+              <span className="font-mono text-xs">{gsc.position.toFixed(1)}</span>
+              <span className="badge badge-xs border-0 bg-info/15 text-info">
+                GSC
+              </span>
+            </span>
+          );
+        }
+      }
+      return <DeviceRankCell result={live} />;
+    },
     sortUndefined: "last",
   };
 }
@@ -293,7 +321,12 @@ export function useRankTrackingColumns(options: {
   onCheckKeyword: (row: RankTrackingRow) => void;
   locationName?: string | null;
   /** Search Console positions for the tracker's market, keyed by keyword. */
-  gscPositions?: Record<string, GscTrackerPosition>;
+  gscPositions?: {
+    desktop?: Record<string, GscTrackerPosition>;
+    mobile?: Record<string, GscTrackerPosition>;
+  };
+  /** Human-readable name of the market the tracker watches. */
+  countryLabel?: string;
 }): ColumnDef<RankTrackingRow>[] {
   const {
     showDesktop,
@@ -304,6 +337,7 @@ export function useRankTrackingColumns(options: {
     onCheckKeyword,
     locationName,
     gscPositions,
+    countryLabel,
   } = options;
   const locationLabel = locationName
     ? formatLocationLabel(locationName, 2)
@@ -314,15 +348,18 @@ export function useRankTrackingColumns(options: {
       makeKeywordColumn(onKeywordClick),
     ];
     if (showDesktop) {
-      cols.push(makeDeviceColumn("desktop"));
+      cols.push(
+        makeDeviceColumn("desktop", gscPositions?.desktop, countryLabel),
+      );
       cols.push(makeUrlColumn("desktop", domain));
     }
     if (showMobile) {
-      cols.push(makeDeviceColumn("mobile"));
+      cols.push(
+        makeDeviceColumn("mobile", gscPositions?.mobile, countryLabel),
+      );
       cols.push(makeUrlColumn("mobile", domain));
     }
     cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
-    cols.push(makeGscPositionColumn(gscPositions));
     cols.push(makeCheckColumn(onCheckKeyword));
     if (showDesktop) {
       cols.push(makeSerpColumn("desktop"));

@@ -215,7 +215,7 @@ export const getTrackerGscPositions = createServerFn({ method: "POST" })
       // No Search Console connection, or the grant died — the live SERP
       // positions still work, so this is not a hard failure.
       console.info("[rank-tracking] GSC positions unavailable:", error);
-      return { countryCode: null, rows: {} };
+      return { countryCode: null, desktop: {}, mobile: {} };
     }
   });
 
