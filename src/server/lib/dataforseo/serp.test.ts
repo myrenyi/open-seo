@@ -126,6 +126,7 @@ describe("rank check task queue", () => {
       keywordId: "kw-1",
       keyword: "alpha",
       targetDomain: "example.com",
+      depth: 20,
     });
 
     expect(outcome).toEqual({ status: "pending" });
@@ -165,6 +166,7 @@ describe("rank check task queue", () => {
       keywordId: "kw-1",
       keyword: "alpha",
       targetDomain: "example.com",
+      depth: 20,
     });
 
     expect(outcome).toEqual({

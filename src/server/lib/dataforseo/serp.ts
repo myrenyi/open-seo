@@ -168,10 +168,12 @@ function buildRankCheckResult(
  * the default stops at the top 25 (two and a half pages). Raise it for
  * self-hosted deployments that track deeper positions.
  */
-async function serpResolveLimit(): Promise<number> {
+async function serpResolveLimit(depth: number): Promise<number> {
   const raw = (await getOptionalEnvValue("RANK_CHECK_SERP_RESOLVE_LIMIT"))?.trim();
   const parsed = Number(raw);
-  if (!raw || !Number.isFinite(parsed) || parsed <= 0) return 25;
+  if (!raw || !Number.isFinite(parsed) || parsed <= 0) {
+    return Math.min(50, Math.max(10, depth));
+  }
   return Math.floor(parsed);
 }
 
@@ -183,7 +185,13 @@ async function serpResolveLimit(): Promise<number> {
  * runs when it fails and the payload really contains opaque links.
  */
 async function buildRankCheckResultResolving(
-  input: { keywordId: string; keyword: string; targetDomain: string },
+  input: {
+    keywordId: string;
+    keyword: string;
+    targetDomain: string;
+    /** How deep the SERP was requested — the resolver looks that far. */
+    depth: number;
+  },
   items: SerpLiveItem[],
 ): Promise<RankCheckResult> {
   const direct = buildRankCheckResult(input, items);
@@ -208,7 +216,7 @@ async function buildRankCheckResultResolving(
       resolve: (url) => resolveOpaqueRedirect(url),
       // Every unresolved candidate costs one request to Google, so the
       // look-ahead is bounded. RANK_CHECK_SERP_RESOLVE_LIMIT tunes it.
-      limit: await serpResolveLimit(),
+      limit: await serpResolveLimit(input.depth),
     },
   );
   if (!match) return direct;
@@ -368,6 +376,8 @@ export async function fetchRankCheckTaskResult(input: {
   keywordId: string;
   keyword: string;
   targetDomain: string;
+  /** How deep the queued task was posted with — the resolver looks that far. */
+  depth: number;
 }): Promise<RankCheckTaskOutcome> {
   const response = await serpApi().googleOrganicTaskGetAdvanced(input.taskId);
   const task = response?.tasks?.[0];

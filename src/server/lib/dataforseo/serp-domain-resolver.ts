@@ -89,6 +89,10 @@ async function followOpaqueRedirect(
   url: string,
   fetchImpl: typeof fetch,
 ): Promise<string | null> {
+  // The chain has to start at google.com: it answers with a 301 to the very
+  // same link on www.google.com, and only that second request carries the
+  // session Google needs before it hands out the destination. Asking for
+  // www.google.com straight away returns the bot-check page instead.
   let current = url;
   for (let hop = 0; hop < MAX_REDIRECT_HOPS; hop += 1) {
     let response: Response;

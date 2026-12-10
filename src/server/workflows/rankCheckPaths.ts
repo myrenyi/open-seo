@@ -211,6 +211,7 @@ async function collectQueuedRound(
           keywordId: task.keywordId,
           keyword: task.keyword,
           targetDomain: ctx.domain,
+          depth: ctx.serpDepth,
         }),
       ),
     );
