@@ -22,6 +22,9 @@ const OPAQUE_REDIRECT = /^https?:\/\/(www\.)?google\.[a-z.]+\/goto\?/i;
 /** How many redirects to follow before giving up. */
 const MAX_REDIRECT_HOPS = 3;
 
+/** Backoff between retries of a bot-checked redirect. */
+const RETRY_BACKOFF_MS = 400;
+
 /**
  * A browser user agent — Google serves the redirect target differently to
  * unknown clients.
@@ -64,11 +67,19 @@ async function routeThroughProxy(url: string): Promise<string> {
 export async function resolveOpaqueRedirect(
   url: string,
   fetchImpl: typeof fetch = fetch,
-  attempts = 2,
+  attempts = 4,
 ): Promise<string | null> {
   for (let attempt = 0; attempt < Math.max(1, attempts); attempt += 1) {
     const resolved = await followOpaqueRedirect(url, fetchImpl);
     if (resolved) return resolved;
+    // Google answers the first attempt of a fresh link with a bot-check
+    // page instead of the redirect; a retry a moment later gets the real
+    // destination.
+    if (attempt < attempts - 1) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, RETRY_BACKOFF_MS * (attempt + 1)),
+      );
+    }
   }
   return null;
 }
