@@ -14,9 +14,15 @@
 
 export type KeywordLanguage = "english" | "foreign";
 
-/** Scripts that are never English: Cyrillic, CJK, Kana, Hangul, Arabic, Greek, Hebrew, Devanagari, Thai. */
-const NON_LATIN_SCRIPT =
-  /[\u0400-\u04FF\u0370-\u03FF\u0500-\u052F\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+/**
+ * Any letter that is not Latin script marks a non-English query.
+ *
+ * Written as a script allowlist rather than a list of blocks: Burmese
+ * (\u1000-\u109F), Bengali, Tamil, Telugu, Kannada, Gujarati, Gurmukhi,
+ * Tibetan, Lao, Khmer and Georgian all appear in real GSC query lists, and
+ * every one of them is invisible to an English ranking view.
+ */
+const NON_LATIN_LETTER = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\p{M}]/u;
 
 /**
  * Latin letters that do not occur in native English words. Their presence
@@ -35,23 +41,23 @@ const FOREIGN_DIACRITIC =
 const FOREIGN_FUNCTION_WORDS: Array<[RegExp, string]> = [
   // German
   [
-    /\b(der|das|und|für|mit|nicht|von|zum|zur|eine|einen|einem|einer|ist|sind|wird|werden|bei|aus|über|unter|zwischen|günstig|bestellen|lieferung|kaufen|verkaufen|suchen|entdecken|anbieter|hersteller|unternehmen|produkte|qualität|versandkosten|größe|aufzug|aufzüge|sicherheit|sicherheiten|bremse|bremsen|schiene|schienen|fangvorrichtung|schacht|reinigung|wartung|instandhaltung|förderer|bauteil|bauteile|ersatzteil|ersatzteile|handhabung|ausführung|abmessung|abmessungen|dichtung|dichtungen|getriebe|getriebe|steuerung|blech|bleche|gewinde|messing|rohr|rohre|flansch|flansche|kugellager|walze|walzen|kolben|kolben|sieb|siebe|toleranz|toleranzen|lieferzeit|versand|garantie|garantien|anfrage|anfragen|bestellung|bestellungen|beratung|lagerung|katalog|kataloge|datenblatt|datenblätter|zeichnung|zeichnungen|vorschrift|vorschriften|anleitung|anleitungen|handbuch|handbücher|ersatzteilliste|spezialist|fachhandel|großhandel|werkzeug|werkzeuge|anlage|anlagen|verfahren|prozess|zertifikat|zertifizierung|kundendienst|antrieb|prüfung|dimensionierung|konstruktion|auslegung|fördertechnik|senkung|steigung|antriebsprüfung|außenmaß|innenmaß|gehäuse|halterung|dichtung|klemme|verbinder|schlauch|armatur|ventil|kopfstück|flanschplatte)\b/i,
+    /\b(der|das|und|für|mit|nicht|von|zum|zur|eine|einen|einem|einer|ist|sind|wird|werden|bei|aus|über|unter|zwischen|günstig|bestellen|lieferung|kaufen|verkaufen|suchen|entdecken|anbieter|hersteller|unternehmen|produkte|qualität|versandkosten|größe|aufzug|aufzüge|sicherheit|sicherheiten|bremse|bremsen|schiene|schienen|fangvorrichtung|schacht|reinigung|wartung|instandhaltung|förderer|bauteil|bauteile|ersatzteil|ersatzteile|handhabung|ausführung|abmessung|abmessungen|dichtung|dichtungen|getriebe|getriebe|steuerung|blech|bleche|gewinde|messing|rohr|rohre|flansch|flansche|kugellager|walze|walzen|kolben|kolben|sieb|siebe|toleranz|toleranzen|lieferzeit|versand|garantie|garantien|anfrage|anfragen|bestellung|bestellungen|beratung|lagerung|katalog|kataloge|datenblatt|datenblätter|zeichnung|zeichnungen|vorschrift|vorschriften|anleitung|anleitungen|handbuch|handbücher|ersatzteilliste|spezialist|fachhandel|großhandel|werkzeug|werkzeuge|anlage|anlagen|verfahren|prozess|zertifikat|zertifizierung|kundendienst|antrieb|prüfung|dimensionierung|konstruktion|auslegung|fördertechnik|senkung|steigung|antriebsprüfung|außenmaß|innenmaß|gehäuse|halterung|dichtung|klemme|verbinder|schlauch|armatur|kopfstück|flanschplatte|verstellbar|verstellbare|einstellbar|anpassbar|wandmontage|deckenmontage|schienensystem|seilzug)\b/i,
     "de",
   ],
   // French
   [
-    /\b(les|des|une|pour|avec|dans|sur|nous|vous|notre|vos|leur|leurs|besoin|cher|chère|prix|acier|industriel|industrielle|inox|inoxidable|usine|usines|materiaux|equipement|acheter|vendre|qualité|fournisseur|producteurs|entreprise|livraison|gratuite|meilleur|meilleure)\b/i,
+    /\b(les|des|une|pour|avec|dans|sur|nous|vous|notre|vos|leur|leurs|besoin|cher|chère|prix|acier|industriel|industrielle|inox|inoxidable|usine|usines|materiaux|equipement|acheter|vendre|qualité|fournisseur|producteurs|entreprise|livraison|gratuite|meilleur|meilleure|ascenseur|ascenseurs|elevateur|elevateurs|graissage|contrepoids|montecharge|reglage|reglable|renovation|demontage|huisserie|palonnier|treuil|treuils|verrin|verrins|coulisse|glissiere|glissieres|travaux|chantier|entretien|poches?|fraisage|gravure|treuillage)\b/i,
     "fr",
   ],
   // Spanish — nouns and verbs that do not exist in English, so short queries
   // like "corte laser acero inoxidable" are still caught.
   [
-    /\b(acero|inoxidable|corte|cortar|precio|precios|calidad|proveedor|proveedores|empresa|empresas|productos|envio|envios|gratis|necesito|necesita|donde|usted|ustedes|tambien|mejor|mejores|barras|perfil|acero|prefabricado|estructura|maquina|máquina|herramienta|herramientas|servicio|servicios|tienda|tiendas|calidades|medida|medidas|unidad|unidades|calibre|equipo|equipos|industria|sistema|sistemas|solucion|soluciones|aplicacion|aplicaciones|respaldo|garantia|calidad|busqueda|busquedas|encuentra|contacto|informacion|atencion)\b/i,
+    /\b(acero|inoxidable|corte|cortar|precio|precios|calidad|proveedor|proveedores|empresa|empresas|productos|envio|envios|gratis|necesito|necesita|donde|usted|ustedes|tambien|mejor|mejores|barras|perfil|acero|prefabricado|estructura|maquina|máquina|herramienta|herramientas|servicio|servicios|tienda|tiendas|calidades|medida|medidas|unidad|unidades|calibre|equipo|equipos|industria|sistema|sistemas|solucion|soluciones|aplicacion|aplicaciones|respaldo|garantia|calidad|busqueda|busquedas|encuentra|contacto|informacion|atencion|tecnologia|tecnologias|elevacion|elevaciones|montaje|desmontaje|reparacion|sustitucion|distribuidor|mayorista|minorista|accesorios|componentes|exigencia|exigencias|placa|tornillo|clavo|haste (de|del)|arandela|cojinete|husillo|mecanizado|fresado|fresa|usinagem|obrada|tokarka|placas?)\b/i,
     "es",
   ],
   // Portuguese
   [
-    /\b(preco|precos|venda|vendas|qualidade|fornecedor|fornecedores|empresa|produtos|entrega|entregas|gratis|comprar|vender|melhor|procurar|onde|aplicacao|aplicacoes|medida|medidas|sistema|sistemas|servico|servicos|loja|lojas|qualidades|utilizacao|garantia|busca|buscas|equipamento|equipamentos|ferramenta|ferramentas|barra|barras|perfil|estrutura|respaldo|atendimento|informacoes|aco|inox|seguridad|ascensor|ascensores|elevador|elevadores|mantenimiento|limpieza|ferreteria|recambio|recambios|medicion|industrial|industriales|apretado|apriete|atencion|cliente|calidad|transporte|almacenamiento|montaje|desmontaje|sustitucion|reparacion|garantia|asistencia|distribuidor|mayorista|minorista|accesorio|accesorios|componente|componentes|exigencia|exigencias)\b/i,
+    /\b(preco|precos|venda|vendas|qualidade|fornecedor|fornecedores|empresa|produtos|entrega|entregas|gratis|comprar|vender|melhor|procurar|onde|aplicacao|aplicacoes|medida|medidas|sistema|sistemas|servico|servicos|loja|lojas|qualidades|utilizacao|garantia|busca|buscas|equipamento|equipamentos|ferramenta|ferramentas|barra|barras|perfil|estrutura|respaldo|atendimento|informacoes|aco|inox|seguridad|ascensor|ascensores|elevador|elevadores|mantenimiento|limpieza|ferreteria|recambio|recambios|medicion|industriais|apretado|apriete|atencion|cliente|calidad|transporte|almacenamiento|montaje|desmontaje|sustitucion|reparacion|garantia|asistencia|distribuidor|mayorista|minorista|accesorio|accesorios|componente|componentes|exigencia|exigencias)\b/i,
     "pt",
   ],
   // Italian
@@ -68,6 +74,11 @@ const FOREIGN_FUNCTION_WORDS: Array<[RegExp, string]> = [
   [
     /\b(harga|mesin|produk|produk|jual|beli|kualitas|pembeli|terbaik|gratis|ongkir|pengiriman|ukuran|spesifikasi|alat|peralatan|teknologi|layanan|k nettement)\b/i,
     "id",
+  ],
+  // Croatian / Serbian / Bosnian
+  [
+    /\b(daj|neku|sliku|slike|slika|kao|uzmi|treba|nema|samo|tako|već|još|šta|kako|ovo|sve|jedan|danas|napravi|pošalji|dovoljno|koristi|izbori|reci|želite|želim|hvala|gdje|koliko|što|tko|zašto|molim|ima|nadam|imao|radim|radi|iskljucen|narudzbe)\b/i,
+    "hr",
   ],
   // Polish / Czech / Romanian / Turkish / Vietnamese
   [
@@ -136,6 +147,46 @@ const FOREIGN_ROOTS = [
   "montage",
   "einbau",
   "betrieb",
+  "verstell",
+  "einstell",
+  "anpassbar",
+  "wandmontage",
+  "deckenmontage",
+  "ascenseur",
+  "elevateur",
+  "contrepoids",
+  "montecharge",
+  "graissage",
+  "tecnolog",
+  "elevacion",
+  // German
+  "buchse",
+  "steckverbinder",
+  "stecker",
+  "dreh",
+  "schleif",
+  "roboter",
+  "tubkondensorer",
+  "maschine",
+  // Spanish
+  "clavo",
+  "tornillo",
+  "bolsas",
+  "mecanizado",
+  "husillo",
+  "arandela",
+  "cojinete",
+  // Italian
+  "fresatura",
+  "fresature",
+  "mandrino",
+  // French
+  "fraisage",
+  "gravure",
+  // Dutch
+  "lieferant",
+  "leverancier",
+  "opslag",
   // Spanish
   "seguridad",
   "ascensor",
@@ -145,7 +196,6 @@ const FOREIGN_ROOTS = [
   "ferreter",
   "recambio",
   "medicion",
-  "industrial",
   "apriete",
   "montaj",
   "desmontaj",
@@ -195,7 +245,7 @@ export function detectKeywordLanguage(text: string): KeywordLanguage {
   const value = text.trim();
   if (!value) return "english";
 
-  if (NON_LATIN_SCRIPT.test(value)) return "foreign";
+  if (NON_LATIN_LETTER.test(value)) return "foreign";
   if (FOREIGN_DIACRITIC.test(value)) return "foreign";
 
   for (const [pattern] of FOREIGN_FUNCTION_WORDS) {

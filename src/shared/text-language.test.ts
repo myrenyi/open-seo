@@ -30,6 +30,56 @@ describe("detectKeywordLanguage", () => {
     }
   });
 
+  it("flags scripts outside the Latin alphabet", () => {
+    // Burmese shows up in GSC query lists and is invisible to a
+    // block-by-block check — U+1000..U+109F was not covered before.
+    for (const kw of ["စက်လှေကား", "ဓာတ်လှေကား", "বাংলা", "தமிழ்", "ქართული"]) {
+      expect(detectKeywordLanguage(kw)).toBe("foreign");
+    }
+  });
+
+  it("flags romanised European queries without diacritics", () => {
+    for (const kw of [
+      "graissage ascenseur",
+      "tecnologia de elevacion",
+      "verstellmodule",
+      "daj neku sliku",
+      "cnc drehen",
+      "cnc fraisage",
+      "fresatura cnc",
+      "roboterpalettierer",
+      "tubkondensorer",
+      "buchse mmbx",
+      "stecker mbx",
+      "mbx steckverbinder",
+      "kalrez lieferant",
+      "farmaceutische opslag",
+      "bolsas en rollos continuos",
+      "placa cervical",
+      "tornillo de cortical humano",
+      "clavo intramedular femur",
+      "haste de tibia",
+      "poches single use 3d",
+      "placas volares",
+    ]) {
+      expect(detectKeywordLanguage(kw)).toBe("foreign");
+    }
+  });
+
+  it("does not flag English words that merely contain a foreign fragment", () => {
+    for (const kw of [
+      "hybrid press brake",
+      "150 ton press brake china",
+      "robot-assisted coating pretreatment system",
+      "pins for broken bones",
+      "commercial air conditioning roker",
+      "pocket knife",
+      "placebo effect",
+    ]) {
+      expect(detectKeywordLanguage(kw)).toBe("english");
+    }
+  });
+
   it("flags latin queries with foreign diacritics", () => {
     for (const kw of [
       "Lagerstärke",
