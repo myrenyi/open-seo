@@ -390,7 +390,21 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         if (trigger === "scheduled") {
           queueStats = await runQueuedCheck(step, checkContext);
         } else {
-          await runLiveCheck(step, checkContext);
+          const failedKeywords = await runLiveCheck(step, checkContext);
+          // The live endpoint answers "Internal SE Server Error" for a share
+          // of long-tail queries at larger depths — and it bills the call
+          // anyway. The task queue serves the same depth reliably, so the
+          // words the live endpoint could not answer are re-checked there
+          // instead of being written off as "not ranking".
+          if (failedKeywords.length > 0) {
+            console.log(
+              `[rank-check] ${runId} ${failedKeywords.length} keyword(s) failed on the live endpoint, retrying through the task queue`,
+            );
+            queueStats = await runQueuedCheck(
+              step,
+              { ...checkContext, keywords: failedKeywords },
+            );
+          }
         }
       } catch (error) {
         // Batch failure — snapshots for completed batches are already

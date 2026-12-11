@@ -33,6 +33,12 @@ const SINGLE_ATTEMPT_STEP_CONFIG = {
  */
 const LIVE_KEYWORDS_PER_BATCH = 2;
 
+/**
+ * Pause before retrying a failed live call. Long enough for DataForSEO's
+ * transient failures to clear, short enough to stay inside the step timeout.
+ */
+const LIVE_RETRY_DELAY_MS = 12_000;
+
 type KeywordEntry = { id: string; keyword: string };
 type RankCheckResultWithDevice = RankCheckResult & {
   device: "desktop" | "mobile";
@@ -108,40 +114,70 @@ function expandToTaskInputs(
 async function checkBatchLive(
   ctx: CheckContext,
   tasks: RankCheckTaskInput[],
-): Promise<number> {
-  const settled = await Promise.allSettled(
-    tasks.map((task) =>
-      ctx.client.serp
-        .rankCheck({
-          keyword: task.keyword,
-          keywordId: task.keywordId,
-          locationCode: ctx.locationCode,
-          languageCode: ctx.languageCode,
-          locationName: ctx.locationName,
-          device: task.device,
-          targetDomain: ctx.domain,
-          depth: ctx.serpDepth,
-        })
-        .then((r) => ({ ...r, device: task.device })),
-    ),
-  );
+): Promise<{ written: number; failed: RankCheckTaskInput[] }> {
+  const call = (task: RankCheckTaskInput) =>
+    ctx.client.serp
+      .rankCheck({
+        keyword: task.keyword,
+        keywordId: task.keywordId,
+        locationCode: ctx.locationCode,
+        languageCode: ctx.languageCode,
+        locationName: ctx.locationName,
+        device: task.device,
+        targetDomain: ctx.domain,
+        depth: ctx.serpDepth,
+      })
+      .then((r) => ({ ...r, device: task.device }));
+
+  const settled = await Promise.allSettled(tasks.map(call));
   const results: RankCheckResultWithDevice[] = [];
-  for (const outcome of settled) {
+  const failed: RankCheckTaskInput[] = [];
+  settled.forEach((outcome, index) => {
     if (outcome.status === "fulfilled") {
       results.push(outcome.value);
     } else {
-      console.error(
-        `[rank-check] ${ctx.runId} live call failed:`,
-        outcome.reason,
-      );
+      failed.push(tasks[index]!);
     }
+  });
+
+  // DataForSEO's live endpoint answers "Internal SE Server Error" for a share
+  // of long-tail queries once the requested depth grows — and it bills the
+  // call anyway. The very same keyword succeeds on a second attempt, so a
+  // failed call is retried once after a short pause instead of being written
+  // off as "not ranking" — which is what used to make rankings vanish from
+  // the table even though the site ranks for the word.
+  if (failed.length > 0) {
+    console.warn(
+      `[rank-check] ${ctx.runId} ${failed.length} live call(s) failed, retrying once`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, LIVE_RETRY_DELAY_MS));
+    const retried = await Promise.allSettled(failed.map(call));
+    retried.forEach((outcome) => {
+      if (outcome.status === "fulfilled") {
+        results.push(outcome.value);
+      } else {
+        console.error(
+          `[rank-check] ${ctx.runId} live call failed twice:`,
+          outcome.reason,
+        );
+      }
+    });
   }
+
   if (results.length > 0) {
     await RankTrackingRepository.insertSnapshots(
       mapResultsToSnapshotRows(ctx.runId, results),
     );
   }
-  return results.length;
+  // Keyword/device pairs the live endpoint could not answer. The caller
+  // sends them through the task queue, which serves the same depth reliably.
+  const stillFailed = tasks.filter(
+    (task) =>
+      !results.some(
+        (r) => r.keywordId === task.keywordId && r.device === task.device,
+      ),
+  );
+  return { written: results.length, failed: stillFailed };
 }
 
 /**
@@ -153,27 +189,30 @@ async function checkBatchLive(
 export async function runLiveCheck(
   step: WorkflowStep,
   ctx: CheckContext,
-): Promise<void> {
+): Promise<KeywordEntry[]> {
+  const failedKeywordIds = new Set<string>();
   for (let i = 0; i < ctx.keywords.length; i += LIVE_KEYWORDS_PER_BATCH) {
     const keywordBatch = ctx.keywords.slice(i, i + LIVE_KEYWORDS_PER_BATCH);
     const batchTasks = expandToTaskInputs(keywordBatch, ctx.devices);
     const batchIndex = Math.floor(i / LIVE_KEYWORDS_PER_BATCH);
     const keywordsChecked = i + keywordBatch.length;
 
-    await pgStep(
+    const batch = await pgStep(
       step,
       `live-batch-${batchIndex}`,
       SINGLE_ATTEMPT_STEP_CONFIG,
       async () => {
-        const written = await checkBatchLive(ctx, batchTasks);
+        const { written, failed } = await checkBatchLive(ctx, batchTasks);
         // Progress for the UI; finalize recounts from the DB anyway.
         await RankTrackingRepository.updateRun(ctx.runId, {
           keywordsChecked,
         });
-        return written;
+        return { written, failed: failed.map((task) => task.keywordId) };
       },
     );
+    for (const keywordId of batch.failed) failedKeywordIds.add(keywordId);
   }
+  return ctx.keywords.filter((keyword) => failedKeywordIds.has(keyword.id));
 }
 
 // Poll cadence for queued tasks. Standard-priority tasks complete in ~5
@@ -412,12 +451,13 @@ export async function runQueuedCheck(
     const batch = stragglers.slice(i, i + LIVE_KEYWORDS_PER_BATCH);
     const batchIndex = Math.floor(i / LIVE_KEYWORDS_PER_BATCH);
 
-    stats.fallbackChecked += await pgStep(
+    const fallbackResult = await pgStep(
       step,
       `fallback-batch-${batchIndex}`,
       SINGLE_ATTEMPT_STEP_CONFIG,
       () => checkBatchLive(ctx, batch),
     );
+    stats.fallbackChecked += fallbackResult.written;
   }
 
   return stats;

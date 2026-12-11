@@ -44,3 +44,7 @@ dist-sourcemaps/
 
 # Alchemy local state + bundle artifacts (SaaS deploys)
 .alchemy/
+
+# Local dev server logs
+dev-server.log
+dev-server.err.log
