@@ -48,6 +48,8 @@ async function createConfig(input: {
   devices?: RankTrackingConfig["devices"];
   serpDepth: number;
   scheduleInterval?: RankTrackingConfig["scheduleInterval"];
+  /** How many times a keyword is sampled when the first result set misses it. */
+  sampleCount?: number;
 }) {
   const normalizedDomain = normalizeDomain(input.domain);
 
@@ -102,6 +104,7 @@ async function createConfig(input: {
       serpDepth: input.serpDepth,
       scheduleInterval,
       nextCheckAt,
+      sampleCount: input.sampleCount ?? 1,
       // Drop any stale skip reason from before it was archived so the
       // re-added domain doesn't surface an outdated warning.
       lastSkipReason: null,
@@ -122,6 +125,7 @@ async function createConfig(input: {
     serpDepth: input.serpDepth,
     scheduleInterval,
     nextCheckAt,
+    sampleCount: input.sampleCount ?? 1,
     isActive: true,
     lastCheckedAt: null,
     lastSkipReason: null,
@@ -145,6 +149,8 @@ async function updateConfig(
     serpDepth?: number;
     scheduleInterval?: RankTrackingConfig["scheduleInterval"];
     isActive?: boolean;
+    /** How many times a keyword is sampled when the first result set misses it. */
+    sampleCount?: number;
   },
 ) {
   const updates: typeof input & { nextCheckAt?: string | null } = {};
@@ -160,6 +166,7 @@ async function updateConfig(
   if (input.devices !== undefined) updates.devices = input.devices;
   if (input.serpDepth !== undefined) updates.serpDepth = input.serpDepth;
   if (input.isActive !== undefined) updates.isActive = input.isActive;
+  if (input.sampleCount !== undefined) updates.sampleCount = input.sampleCount;
 
   if (input.scheduleInterval !== undefined) {
     updates.scheduleInterval = input.scheduleInterval;

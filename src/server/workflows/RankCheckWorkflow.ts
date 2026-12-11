@@ -40,6 +40,8 @@ interface RankCheckParams {
   billingCustomer: BillingCustomerContext;
   projectId: string;
   domain: string;
+  /** How many times a keyword is sampled when the first result set misses it. */
+  sampleCount?: number;
   locationCode: number;
   languageCode: string;
   locationName?: string;
@@ -323,6 +325,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
       trigger,
       keywordIds,
       maxCostCredits,
+      sampleCount,
     } = event.payload;
 
     // Guard: skip if config was archived after the workflow was triggered
@@ -380,6 +383,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           devices,
           serpDepth,
           domain,
+          sampleCount: sampleCount ?? 1,
           locationCode,
           languageCode,
           locationName,

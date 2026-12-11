@@ -96,6 +96,9 @@ function RankTrackingConfigModalContent({
   const [schedule, setSchedule] = useState<
     RankTrackingConfig["scheduleInterval"]
   >(existingConfig?.scheduleInterval ?? "weekly");
+  const [sampleCount, setSampleCount] = useState(
+    existingConfig?.sampleCount ?? 1,
+  );
   const [targetingMode, setTargetingMode] = useState<"national" | "local">(
     existingConfig?.locationName ? "local" : "national",
   );
@@ -120,6 +123,7 @@ function RankTrackingConfigModalContent({
       targetingMode,
       locationName,
       schedule,
+      sampleCount,
     },
     onCreated: (configId) => {
       setCreatedConfigId(configId);
@@ -403,6 +407,28 @@ function RankTrackingConfigModalContent({
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
             10 页的成本约为 1 页的 8 倍
+          </div>
+        </div>
+
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text font-medium">复采次数</span>
+          </label>
+          <select
+            className="select select-bordered w-full"
+            value={sampleCount}
+            onChange={(e) => setSampleCount(Number(e.target.value))}
+          >
+            {[1, 2, 3, 4, 5].map((count) => (
+              <option key={count} value={count}>
+                {count} 次{count === 1 ? "（默认，最快）" : ""}
+              </option>
+            ))}
+          </select>
+          <div className="mt-1.5 text-xs text-base-content/50">
+            Google 对同一个词会返回多套结果页（本地版、语言聚簇版等），单次查询
+            有时恰好不含你的站点。开多次时，系统会重复查询并取其中
+            <strong>最好的名次</strong>。只对没命中的词加查，所以成本只按实际多查的次数增加。
           </div>
         </div>
 

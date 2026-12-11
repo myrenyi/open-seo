@@ -224,6 +224,13 @@ export const rankTrackingConfigs = pgTable(
       .notNull()
       .default("both"),
     serpDepth: integer("serp_depth").notNull(),
+    /**
+     * How many times a keyword is sampled when the target domain is not in
+     * the first result set. Google returns different SERP variants for the
+     * same query, so a single snapshot misses the target's real position
+     * most of the time. The best position across the samples is kept.
+     */
+    sampleCount: integer("sample_count").notNull().default(1),
     scheduleInterval: text("schedule_interval", {
       enum: ["daily", "weekly", "monthly", "manual"],
     })

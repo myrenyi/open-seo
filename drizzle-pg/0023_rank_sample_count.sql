@@ -1,0 +1,1 @@
+ALTER TABLE "rank_tracking_configs" ADD COLUMN "sample_count" integer DEFAULT 1 NOT NULL;

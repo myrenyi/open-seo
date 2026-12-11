@@ -89,6 +89,7 @@ export const createConfigSchema = z.object({
   devices: devicesEnum.optional(),
   serpDepth: z.number().int().min(10).max(100).multipleOf(10),
   scheduleInterval: scheduleEnum.optional(),
+  sampleCount: z.number().int().min(1).max(5).optional(),
 });
 
 export const updateConfigSchema = z.object({
@@ -102,6 +103,7 @@ export const updateConfigSchema = z.object({
   serpDepth: z.number().int().min(10).max(100).multipleOf(10).optional(),
   scheduleInterval: scheduleEnum.optional(),
   isActive: z.boolean().optional(),
+  sampleCount: z.number().int().min(1).max(5).optional(),
 });
 
 export const triggerCheckSchema = z.object({

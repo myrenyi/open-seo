@@ -16,6 +16,8 @@ type ConfigFields = {
   targetingMode: "national" | "local";
   locationName: string | undefined;
   schedule: RankTrackingConfig["scheduleInterval"];
+  /** How many times a keyword is sampled when the first result set misses it. */
+  sampleCount: number;
 };
 
 export function useSaveConfigMutations(input: {
@@ -32,6 +34,7 @@ export function useSaveConfigMutations(input: {
     locationCode: fields.locationCode,
     languageCode: fields.languageCode,
     scheduleInterval: fields.schedule,
+    sampleCount: fields.sampleCount,
   };
 
   const createMutation = useMutation({

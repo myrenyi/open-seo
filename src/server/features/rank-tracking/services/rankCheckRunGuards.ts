@@ -43,7 +43,10 @@ type RankCheckConfigForStart = Pick<
   | "locationName"
   | "devices"
   | "serpDepth"
->;
+> & {
+  /** How many times a keyword is sampled when the first result set misses it. */
+  sampleCount?: number;
+};
 
 const ACTIVE_WORKFLOW_STATUSES = new Set<RankCheckWorkflowStatus["status"]>([
   "queued",
@@ -169,6 +172,7 @@ export async function beginRankCheckRun(input: {
             billingCustomer: input.billingCustomer,
             projectId: input.projectId,
             domain: input.config.domain,
+            sampleCount: input.config.sampleCount ?? 1,
             locationCode: input.config.locationCode,
             languageCode: input.config.languageCode,
             locationName: input.config.locationName ?? undefined,

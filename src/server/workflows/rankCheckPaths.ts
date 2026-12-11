@@ -11,7 +11,7 @@ import type {
   RankCheckTaskInput,
 } from "@/server/lib/dataforseo";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
-import { KEYWORDS_PER_BATCH } from "@/shared/rank-tracking";
+import { KEYWORDS_PER_BATCH, pickBestResult } from "@/shared/rank-tracking";
 import { pgStep } from "@/server/workflows/pgStep";
 
 const SINGLE_ATTEMPT_STEP_CONFIG = {
@@ -20,7 +20,9 @@ const SINGLE_ATTEMPT_STEP_CONFIG = {
   // real domain behind Google's opaque redirect, so a batch takes minutes
   // rather than seconds. Two minutes was not enough — the step timed out
   // mid-batch and the run died after 20 of 221 keywords.
-  timeout: "5 minutes" as const,
+  // Sampling rounds (see SAMPLE_ROUND_DELAY_MS) add a few minutes to a
+  // batch, so the ceiling has to cover them.
+  timeout: "10 minutes" as const,
 };
 
 /**
@@ -38,6 +40,16 @@ const LIVE_KEYWORDS_PER_BATCH = 2;
  * transient failures to clear, short enough to stay inside the step timeout.
  */
 const LIVE_RETRY_DELAY_MS = 12_000;
+
+/**
+ * Pause between sampling rounds for a keyword the first round did not find.
+ *
+ * Google does not serve one fixed SERP per query: the same query answered a
+ * few minutes apart can be a completely different result set (a local
+ * variant, a language-cluster variant, ...). Sampling again only helps if
+ * the two rounds actually see different variants, hence the pause.
+ */
+const SAMPLE_ROUND_DELAY_MS = 10_000;
 
 type KeywordEntry = { id: string; keyword: string };
 type RankCheckResultWithDevice = RankCheckResult & {
@@ -78,6 +90,11 @@ interface CheckContext {
   devices: RankTrackingConfig["devices"];
   serpDepth: number;
   domain: string;
+  /**
+   * How many times a keyword is sampled when the target domain is not in the
+   * first result set. The best (lowest) position across the samples wins.
+   */
+  sampleCount: number;
   locationCode: number;
   languageCode: string;
   locationName?: string;
@@ -129,12 +146,20 @@ async function checkBatchLive(
       })
       .then((r) => ({ ...r, device: task.device }));
 
-  const settled = await Promise.allSettled(tasks.map(call));
-  const results: RankCheckResultWithDevice[] = [];
+  const taskKey = (task: RankCheckTaskInput) =>
+    `${task.keywordId}:${task.device}`;
+  const best = new Map<string, RankCheckResultWithDevice>();
   const failed: RankCheckTaskInput[] = [];
+
+  const keepBest = (task: RankCheckTaskInput, result: RankCheckResultWithDevice) => {
+    const key = taskKey(task);
+    best.set(key, pickBestResult(best.get(key), result));
+  };
+
+  const settled = await Promise.allSettled(tasks.map(call));
   settled.forEach((outcome, index) => {
     if (outcome.status === "fulfilled") {
-      results.push(outcome.value);
+      keepBest(tasks[index]!, outcome.value);
     } else {
       failed.push(tasks[index]!);
     }
@@ -152,9 +177,9 @@ async function checkBatchLive(
     );
     await new Promise((resolve) => setTimeout(resolve, LIVE_RETRY_DELAY_MS));
     const retried = await Promise.allSettled(failed.map(call));
-    retried.forEach((outcome) => {
+    retried.forEach((outcome, index) => {
       if (outcome.status === "fulfilled") {
-        results.push(outcome.value);
+        keepBest(failed[index]!, outcome.value);
       } else {
         console.error(
           `[rank-check] ${ctx.runId} live call failed twice:`,
@@ -164,6 +189,32 @@ async function checkBatchLive(
     });
   }
 
+  // Sampling: Google serves a different result set for the same query
+  // depending on which variant it hands out (a local one, a language-cluster
+  // one, ...). A single snapshot therefore misses the target's real position
+  // most of the time, and the check reports "not ranking" for words the site
+  // does rank for. Sampling the keyword again and keeping the best position
+  // across the rounds is what matches what a searcher actually sees.
+  const rounds = Math.max(1, ctx.sampleCount);
+  for (let round = 1; round < rounds; round++) {
+    const pending = tasks.filter((task) => {
+      const current = best.get(taskKey(task));
+      return !current || current.position === null;
+    });
+    if (pending.length === 0) break;
+    console.log(
+      `[rank-check] ${ctx.runId} sampling round ${round + 1}/${rounds} for ${pending.length} keyword(s) the first round did not find`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, SAMPLE_ROUND_DELAY_MS));
+    const sampled = await Promise.allSettled(pending.map(call));
+    sampled.forEach((outcome, index) => {
+      if (outcome.status === "fulfilled") {
+        keepBest(pending[index]!, outcome.value);
+      }
+    });
+  }
+
+  const results = [...best.values()];
   if (results.length > 0) {
     await RankTrackingRepository.insertSnapshots(
       mapResultsToSnapshotRows(ctx.runId, results),
@@ -171,12 +222,7 @@ async function checkBatchLive(
   }
   // Keyword/device pairs the live endpoint could not answer. The caller
   // sends them through the task queue, which serves the same depth reliably.
-  const stillFailed = tasks.filter(
-    (task) =>
-      !results.some(
-        (r) => r.keywordId === task.keywordId && r.device === task.device,
-      ),
-  );
+  const stillFailed = tasks.filter((task) => !best.has(taskKey(task)));
   return { written: results.length, failed: stillFailed };
 }
 

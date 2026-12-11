@@ -48,6 +48,29 @@ export const MAX_TRACKED_KEYWORD_LENGTH = 200;
 /** Maximum configs (domain+location combos) per project */
 export const MAX_CONFIGS_PER_PROJECT = 500;
 
+/**
+ * Keeps the best result seen so far for one keyword/device pair.
+ *
+ * Google hands out different result sets for the same query — a local
+ * variant, a language-cluster variant, ... — and the target domain shows up
+ * in only some of them. A keyword the site ranks for at position 27 in one
+ * variant but misses in another must be reported as "ranked", not as "not
+ * ranking", so the best (lowest) position across the samples wins.
+ */
+export function pickBestResult<T extends { position: number | null }>(
+  previous: T | undefined,
+  next: T,
+): T {
+  if (!previous) return next;
+  if (
+    next.position !== null &&
+    (previous.position === null || next.position < previous.position)
+  ) {
+    return next;
+  }
+  return previous;
+}
+
 /** Maximum queued rank-check tasks DataForSEO accepts in one task_post. */
 export const MAX_TASKS_PER_POST = 100;
 
