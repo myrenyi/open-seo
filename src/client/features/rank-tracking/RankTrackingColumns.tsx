@@ -28,6 +28,10 @@ const HEADER_TOOLTIPS: Record<string, string> = {
     "实时查询得到的当前排名，并显示与对比周期的变化。查不到时改显 Search Console 近 28 天平均排名，并标上 GSC 角标。",
   url: "你站点上为该关键词获得排名的页面",
   serp: "搜索结果页上出现的特殊版块（如 AI 概览、相关问题）",
+  gscDesktopPosition:
+    "Search Console 给出的近 28 天平均排名（美国 · 电脑端），不是此刻的实时排名",
+  gscMobilePosition:
+    "Search Console 给出的近 28 天平均排名（美国 · 移动端），不是此刻的实时排名",
 };
 
 export function SortableHeader({
@@ -162,23 +166,32 @@ function makeKeywordColumn(
  */
 function makeGscPositionColumn(
   positions: Record<string, GscTrackerPosition> | undefined,
-  countryLabel?: string,
+  countryLabel: string | undefined,
+  device: "desktop" | "mobile",
+  /** Both device columns are on screen, so the header has to say which is which. */
+  showDeviceLabel: boolean,
 ): ColumnDef<RankTrackingRow> {
+  const deviceLabel = device === "desktop" ? "电脑端" : "移动端";
+  const id = device === "desktop" ? "gscDesktopPosition" : "gscMobilePosition";
   return {
-    id: "gscPosition",
+    id,
     accessorFn: (row) =>
       positions?.[row.keyword.trim().toLowerCase()]?.position ?? undefined,
     header: ({ column }) => (
-      <SortableHeader column={column} label="GSC 排名" id="gscPosition" />
+      <SortableHeader
+        column={column}
+        label={showDeviceLabel ? `GSC ${deviceLabel}` : "GSC 排名"}
+        id={id}
+      />
     ),
-    size: 100,
+    size: 110,
     cell: ({ row }) => {
       const entry = positions?.[row.original.keyword.trim().toLowerCase()];
       if (!entry) {
         return (
           <span
             className="text-xs text-base-content/40"
-            title={`Search Console 近 28 天内没有该词在${countryLabel ?? "目标市场"}的展示数据（该词近期在${countryLabel ?? "目标市场"}的展示次数为 0）`}
+            title={`Search Console 近 28 天内没有该词在${countryLabel ?? "目标市场"} · ${deviceLabel}的展示数据（该词近期在${countryLabel ?? "目标市场"}的展示次数为 0）`}
           >
             —
           </span>
@@ -186,7 +199,7 @@ function makeGscPositionColumn(
       }
       const title = [
         `Search Console 数据，不是此刻的排名：`,
-        `近 28 天（截至 ${GSC_DATA_LAG_DAYS} 天前）${countryLabel ?? "目标市场"}的平均排名，第 ${entry.position.toFixed(1)} 位`,
+        `近 28 天（截至 ${GSC_DATA_LAG_DAYS} 天前）${countryLabel ?? "目标市场"} · ${deviceLabel}的平均排名，第 ${entry.position.toFixed(1)} 位`,
         `（${entry.impressions} 次展示 / ${entry.clicks} 次点击）。`,
       ].join("");
       return (
@@ -201,11 +214,14 @@ function makeGscPositionColumn(
 
 function makeDeviceColumn(
   device: "desktop" | "mobile",
-  gscPositions?: Record<string, GscTrackerPosition>,
-  countryLabel?: string,
-  serpDepth?: number,
+  gscPositions: Record<string, GscTrackerPosition> | undefined,
+  countryLabel: string | undefined,
+  serpDepth: number | undefined,
+  /** Both device columns are on screen, so the header has to say which is which. */
+  showDeviceLabel: boolean,
 ): ColumnDef<RankTrackingRow> {
   const id = device === "desktop" ? "desktopPosition" : "mobilePosition";
+  const deviceLabel = device === "desktop" ? "电脑端" : "移动端";
   return {
     id,
     accessorFn: (row) =>
@@ -213,7 +229,11 @@ function makeDeviceColumn(
       gscPositions?.[row.keyword.trim().toLowerCase()]?.position ??
       undefined,
     header: ({ column }) => (
-      <SortableHeader column={column} label="排名" id={id} />
+      <SortableHeader
+        column={column}
+        label={showDeviceLabel ? `排名 · ${deviceLabel}` : "排名"}
+        id={id}
+      />
     ),
     size: 120,
     maxSize: 140,
@@ -258,7 +278,9 @@ function makeDeviceColumn(
 function makeUrlColumn(
   device: "desktop" | "mobile",
   domain: string,
+  showDeviceLabel: boolean,
 ): ColumnDef<RankTrackingRow> {
+  const deviceLabel = device === "desktop" ? "电脑端" : "移动端";
   return {
     id: device === "desktop" ? "desktopUrl" : "mobileUrl",
     enableSorting: false,
@@ -267,7 +289,7 @@ function makeUrlColumn(
         className="text-xs uppercase tracking-wide font-medium text-base-content/60 cursor-help"
         title={HEADER_TOOLTIPS.url}
       >
-        网址
+        {showDeviceLabel ? `网址 · ${deviceLabel}` : "网址"}
       </span>
     ),
     size: 240,
@@ -370,6 +392,7 @@ export function useRankTrackingColumns(options: {
       makeSelectionColumn<RankTrackingRow>(selectAnchorRef),
       makeKeywordColumn(onKeywordClick),
     ];
+    const bothDevices = showDesktop && showMobile;
     if (showDesktop) {
       cols.push(
         makeDeviceColumn(
@@ -377,9 +400,18 @@ export function useRankTrackingColumns(options: {
           gscPositions?.desktop,
           countryLabel,
           serpDepth,
+          bothDevices,
         ),
       );
-      cols.push(makeUrlColumn("desktop", domain));
+      cols.push(makeUrlColumn("desktop", domain, bothDevices));
+      cols.push(
+        makeGscPositionColumn(
+          gscPositions?.desktop,
+          countryLabel,
+          "desktop",
+          bothDevices,
+        ),
+      );
     }
     if (showMobile) {
       cols.push(
@@ -388,9 +420,18 @@ export function useRankTrackingColumns(options: {
           gscPositions?.mobile,
           countryLabel,
           serpDepth,
+          bothDevices,
         ),
       );
-      cols.push(makeUrlColumn("mobile", domain));
+      cols.push(makeUrlColumn("mobile", domain, bothDevices));
+      cols.push(
+        makeGscPositionColumn(
+          gscPositions?.mobile,
+          countryLabel,
+          "mobile",
+          bothDevices,
+        ),
+      );
     }
     cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
     cols.push(makeCheckColumn(onCheckKeyword));
