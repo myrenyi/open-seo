@@ -57,7 +57,7 @@ async function createConfig(input: {
     input,
     input.projectMarket,
   );
-  const scheduleInterval = input.scheduleInterval ?? "weekly";
+  const scheduleInterval = input.scheduleInterval ?? "manual";
   const nextCheckAt = isScheduledRankTrackingInterval(scheduleInterval)
     ? computeNextCheckAt(scheduleInterval)
     : null;
@@ -100,7 +100,7 @@ async function createConfig(input: {
     await RankTrackingRepository.updateConfig(existing.id, input.projectId, {
       isActive: true,
       languageCode,
-      devices: input.devices ?? "both",
+      devices: input.devices ?? "desktop",
       serpDepth: input.serpDepth,
       scheduleInterval,
       nextCheckAt,
@@ -121,7 +121,7 @@ async function createConfig(input: {
     locationCode,
     languageCode,
     locationName,
-    devices: input.devices ?? "both",
+    devices: input.devices ?? "desktop",
     serpDepth: input.serpDepth,
     scheduleInterval,
     nextCheckAt,

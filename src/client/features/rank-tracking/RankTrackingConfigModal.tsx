@@ -81,8 +81,10 @@ function RankTrackingConfigModalContent({
   const isEdit = !!existingConfig;
   const [step, setStep] = useState<"config" | "keywords">("config");
   const [domain, setDomain] = useState(existingConfig?.domain ?? "");
+  // Desktop by default: a single device keeps the check cost at one unit
+  // per keyword, and "both" would double it.
   const [devices, setDevices] = useState<"both" | "desktop" | "mobile">(
-    existingConfig?.devices ?? "mobile",
+    existingConfig?.devices ?? "desktop",
   );
   const [locationCode, setLocationCode] = useState(
     existingConfig?.locationCode ?? initialMarket.locationCode,
@@ -95,7 +97,7 @@ function RankTrackingConfigModalContent({
   );
   const [schedule, setSchedule] = useState<
     RankTrackingConfig["scheduleInterval"]
-  >(existingConfig?.scheduleInterval ?? "weekly");
+  >(existingConfig?.scheduleInterval ?? "manual");
   const [sampleCount, setSampleCount] = useState(
     existingConfig?.sampleCount ?? 1,
   );
@@ -343,7 +345,8 @@ function RankTrackingConfigModalContent({
             <option value="mobile">仅移动端</option>
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
-            大多数 Google 搜索来自移动端，但仍应根据你的目标用户来选择。
+            默认只追桌面端：每个词每次检查只消耗一份积分，同时追两种设备会翻倍。
+            需要覆盖移动端用户时再改成「桌面端 + 移动端」。
           </div>
           {devices === "both" && (
             <div className="mt-1.5 flex items-start gap-1.5 text-xs text-info">
