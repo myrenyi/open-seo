@@ -491,6 +491,14 @@ export const indexNowSites = sqliteTable(
     key: text("key"),
     /** Sitemap that was found to work; null until one is detected. */
     sitemapUrl: text("sitemap_url"),
+    /**
+     * Who gets the push: "all" notifies every IndexNow participant,
+     * "bing" only Bing. Bing is the main consumer, but the shared endpoint
+     * is free and covers the others too.
+     */
+    target: text("target", { enum: ["all", "bing"] })
+      .notNull()
+      .default("all"),
     scheduleInterval: text("schedule_interval", {
       enum: ["manual", "hourly", "daily", "weekly"],
     })

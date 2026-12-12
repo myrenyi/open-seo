@@ -6,7 +6,19 @@
  * configuration lives in D1 and every HTTP call goes through `fetch`.
  */
 
-const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+/**
+ * Where a push is delivered.
+ *
+ * `api.indexnow.org` is the shared endpoint and notifies every
+ * IndexNow participant (Bing, Yandex, Baidu, Naver, ...). `bing.com`
+ * notifies Bing alone — useful when the site only wants Bing to know.
+ */
+export const INDEXNOW_ENDPOINTS = {
+  all: "https://api.indexnow.org/indexnow",
+  bing: "https://www.bing.com/indexnow",
+} as const;
+
+export type IndexNowTarget = keyof typeof INDEXNOW_ENDPOINTS;
 
 /** IndexNow accepts at most 10 000 URLs per request. */
 export const MAX_BATCH_SIZE = 10_000;
@@ -184,6 +196,8 @@ export async function pushUrlsToIndexNow(input: {
   host: string;
   key: string;
   urls: string[];
+  /** Who to notify. Defaults to every IndexNow participant. */
+  target?: IndexNowTarget;
 }): Promise<IndexNowPushOutcome> {
   if (!isValidIndexNowKey(input.key)) {
     return {
@@ -198,6 +212,7 @@ export async function pushUrlsToIndexNow(input: {
   }
 
   const keyLocation = `https://${input.host}/${input.key}.txt`;
+  const endpoint = INDEXNOW_ENDPOINTS[input.target ?? "all"];
   let pushed = 0;
   let lastStatus = 0;
 
@@ -218,7 +233,7 @@ export async function pushUrlsToIndexNow(input: {
     while (attempt < maxAttempts) {
       attempt += 1;
       try {
-        const response = await fetch(INDEXNOW_ENDPOINT, {
+        const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json; charset=utf-8" },
           body,

@@ -22,6 +22,7 @@ export const addIndexNowSite = createServerFn({ method: "POST" })
       key: z.string().max(128).nullish(),
       sitemapUrl: z.string().max(500).nullish(),
       scheduleInterval: z.enum(["manual", "hourly", "daily", "weekly"]).optional(),
+      target: z.enum(["all", "bing"]).optional(),
     }),
   )
   .handler(async ({ data, context }) =>
@@ -31,6 +32,7 @@ export const addIndexNowSite = createServerFn({ method: "POST" })
       key: data.key ?? null,
       sitemapUrl: data.sitemapUrl ?? null,
       scheduleInterval: data.scheduleInterval,
+      target: data.target,
     }),
   );
 
@@ -41,6 +43,7 @@ export const updateIndexNowSite = createServerFn({ method: "POST" })
       key: z.string().max(128).nullish(),
       sitemapUrl: z.string().max(500).nullish(),
       scheduleInterval: z.enum(["manual", "hourly", "daily", "weekly"]).optional(),
+      target: z.enum(["all", "bing"]).optional(),
       isActive: z.boolean().optional(),
     }),
   )
@@ -51,6 +54,7 @@ export const updateIndexNowSite = createServerFn({ method: "POST" })
       key: data.key,
       sitemapUrl: data.sitemapUrl,
       scheduleInterval: data.scheduleInterval,
+      target: data.target,
       isActive: data.isActive,
     }),
   );

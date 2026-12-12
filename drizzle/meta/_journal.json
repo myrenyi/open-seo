@@ -330,6 +330,13 @@
       "when": 1797045437955,
       "tag": "0046_indexnow_push",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797048008136,
+      "tag": "0047_indexnow_target",
+      "breakpoints": true
     }
   ]
 }

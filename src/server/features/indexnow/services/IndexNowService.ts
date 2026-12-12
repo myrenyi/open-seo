@@ -6,6 +6,7 @@ import {
   loadSitemapEntries,
   pushUrlsToIndexNow,
   verifyIndexNowKey,
+  type IndexNowTarget,
 } from "@/server/lib/indexnow/indexnow";
 import { AppError } from "@/server/lib/errors";
 import { toSqliteTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
@@ -65,6 +66,7 @@ async function addSite(input: {
   key?: string | null;
   sitemapUrl?: string | null;
   scheduleInterval?: "manual" | "hourly" | "daily" | "weekly";
+  target?: IndexNowTarget;
 }) {
   const host = normalizeIndexNowHost(input.host);
   if (!host || !host.includes(".")) {
@@ -88,6 +90,7 @@ async function addSite(input: {
     key,
     sitemapUrl: input.sitemapUrl?.trim() || null,
     scheduleInterval: input.scheduleInterval ?? "manual",
+    target: input.target ?? "all",
     isActive: true,
   });
 }
@@ -98,6 +101,7 @@ async function updateSite(input: {
   key?: string | null;
   sitemapUrl?: string | null;
   scheduleInterval?: "manual" | "hourly" | "daily" | "weekly";
+  target?: IndexNowTarget;
   isActive?: boolean;
 }) {
   const site = await getSiteOrThrow(input.siteId, input.projectId);
@@ -117,6 +121,9 @@ async function updateSite(input: {
   }
   if (input.scheduleInterval !== undefined) {
     updates.scheduleInterval = input.scheduleInterval;
+  }
+  if (input.target !== undefined) {
+    updates.target = input.target;
   }
   if (input.isActive !== undefined) {
     updates.isActive = input.isActive;
@@ -308,6 +315,7 @@ async function runPush(input: {
     host: site.host,
     key: site.key,
     urls: toPush,
+    target: site.target ?? "all",
   });
 
   if (result.success) {

@@ -147,6 +147,32 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
         </div>
       ) : null}
 
+      <div className="rounded-lg border border-base-300 p-3 text-sm space-y-1">
+        <div className="font-medium">想让 Bing 收录，这两步都要做</div>
+        <ol className="list-decimal list-inside text-base-content/60 space-y-0.5">
+          <li>
+            在{" "}
+            <a
+              href="https://www.bing.com/webmasters/about"
+              target="_blank"
+              rel="noreferrer"
+              className="link link-hover"
+            >
+              Bing 站长工具
+            </a>{" "}
+            里验证站点，并把 sitemap 也提交一份（这是让 Bing 认识你网站的关键）。
+          </li>
+          <li>
+            把密钥文件放到网站根目录，再用本页的「验 key」确认，
+            之后「增量推送」就会在内容更新后立刻通知 Bing。
+          </li>
+        </ol>
+        <p className="text-xs text-base-content/50">
+          IndexNow 只是加速通知，Bing 不会因为收到推送就直接收录；
+          真正决定收录的是站点内容质量和站长的审核。
+        </p>
+      </div>
+
       {sitesQuery.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-base-content/60">
           <Loader2 className="size-4 animate-spin" />
@@ -169,6 +195,11 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
                   {site.lastPushSuccess === false ? (
                     <span className="badge badge-xs border-0 bg-error/15 text-error">
                       上次推送失败
+                    </span>
+                  ) : null}
+                  {site.target === "bing" ? (
+                    <span className="badge badge-xs border-0 bg-info/15 text-info">
+                      仅 Bing
                     </span>
                   ) : null}
                   {site.scheduleInterval !== "manual" ? (

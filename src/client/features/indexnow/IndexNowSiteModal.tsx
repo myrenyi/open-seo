@@ -13,6 +13,7 @@ export type IndexNowSiteRow = {
   host: string;
   key: string | null;
   sitemapUrl: string | null;
+  target: "all" | "bing";
   scheduleInterval: "manual" | "hourly" | "daily" | "weekly";
   isActive: boolean;
   lastPushedAt: string | null;
@@ -26,6 +27,19 @@ const SCHEDULE_OPTIONS: Array<{ value: IndexNowSiteRow["scheduleInterval"]; labe
   { value: "hourly", label: "每小时" },
   { value: "daily", label: "每天" },
   { value: "weekly", label: "每周" },
+];
+
+const TARGET_OPTIONS: Array<{ value: IndexNowSiteRow["target"]; label: string; hint: string }> = [
+  {
+    value: "bing",
+    label: "仅 Bing",
+    hint: "只通知 Bing 抓取（bing.com/indexnow）。",
+  },
+  {
+    value: "all",
+    label: "全部 IndexNow 参与方",
+    hint: "同时通知 Bing、Yandex、百度、Naver 等（api.indexnow.org），一样免费。",
+  },
 ];
 
 export function IndexNowSiteModal({
@@ -48,6 +62,9 @@ export function IndexNowSiteModal({
   const [scheduleInterval, setScheduleInterval] = useState<
     IndexNowSiteRow["scheduleInterval"]
   >(site?.scheduleInterval ?? "manual");
+  const [target, setTarget] = useState<IndexNowSiteRow["target"]>(
+    site?.target ?? "bing",
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -83,6 +100,7 @@ export function IndexNowSiteModal({
             key: key.trim() || null,
             sitemapUrl: sitemapUrl.trim() || null,
             scheduleInterval,
+            target,
           },
         });
       } else {
@@ -93,6 +111,7 @@ export function IndexNowSiteModal({
             key: key.trim() || null,
             sitemapUrl: sitemapUrl.trim() || null,
             scheduleInterval,
+            target,
           },
         });
       }
@@ -178,6 +197,27 @@ export function IndexNowSiteModal({
           value={sitemapUrl}
           onChange={(e) => setSitemapUrl(e.target.value)}
         />
+      </div>
+
+      <div className="form-control">
+        <label className="label" htmlFor="indexnow-target">
+          <span className="label-text font-medium">推送给谁</span>
+        </label>
+        <select
+          id="indexnow-target"
+          className="select select-bordered w-full"
+          value={target}
+          onChange={(e) => setTarget(e.target.value as IndexNowSiteRow["target"])}
+        >
+          {TARGET_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 text-xs text-base-content/50">
+          {TARGET_OPTIONS.find((option) => option.value === target)?.hint}
+        </span>
       </div>
 
       <div className="form-control">

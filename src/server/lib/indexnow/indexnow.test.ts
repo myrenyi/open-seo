@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  INDEXNOW_ENDPOINTS,
   fetchSitemapEntries,
   generateIndexNowKey,
   hashUrlChange,
   isValidIndexNowKey,
+  pushUrlsToIndexNow,
   sitemapCandidates,
 } from "@/server/lib/indexnow/indexnow";
 
@@ -53,6 +55,55 @@ describe("hashUrlChange", () => {
     expect(hashUrlChange("https://a.com/x", "2026-01-01")).not.toBe(
       hashUrlChange("https://a.com/y", "2026-01-01"),
     );
+  });
+});
+
+describe("pushUrlsToIndexNow", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("posts to the shared endpoint by default", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await pushUrlsToIndexNow({
+      host: "example.com",
+      key: "abcdefgh12345678",
+      urls: ["https://example.com/a"],
+    });
+
+    expect(result.success).toBe(true);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(INDEXNOW_ENDPOINTS.all);
+  });
+
+  it("posts to Bing alone when the target says so", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await pushUrlsToIndexNow({
+      host: "example.com",
+      key: "abcdefgh12345678",
+      urls: ["https://example.com/a"],
+      target: "bing",
+    });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(INDEXNOW_ENDPOINTS.bing);
+    expect(INDEXNOW_ENDPOINTS.bing).toBe("https://www.bing.com/indexnow");
+  });
+
+  it("refuses to push without a usable key", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await pushUrlsToIndexNow({
+      host: "example.com",
+      key: "bad key",
+      urls: ["https://example.com/a"],
+    });
+
+    expect(result.success).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
