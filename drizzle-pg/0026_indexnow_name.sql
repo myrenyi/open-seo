@@ -1,0 +1,1 @@
+ALTER TABLE "indexnow_sites" ADD COLUMN "name" text;

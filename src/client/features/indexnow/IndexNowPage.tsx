@@ -84,6 +84,7 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
     },
     onError: (error) =>
       toast.error(getStandardErrorMessage(error, "校验失败")),
+    onSettled: () => setBusySiteId(null),
   });
 
   const pushMutation = useMutation({
@@ -103,16 +104,13 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
     },
     onError: (error) =>
       toast.error(getStandardErrorMessage(error, "推送失败")),
+    onSettled: () => setBusySiteId(null),
   });
 
-  const runAction = (
-    siteId: string,
-    action: () => void,
-    pending: boolean,
-  ) => {
+  /** Marks the site as busy while one of its actions is in flight. */
+  const runAction = (siteId: string, action: () => void) => {
     setBusySiteId(siteId);
     action();
-    void pending;
   };
 
   const sites = sitesQuery.data ?? [];
@@ -236,11 +234,7 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
                   type="button"
                   className="btn btn-outline btn-xs"
                   onClick={() =>
-                    runAction(
-                      site.id,
-                      () => verifyMutation.mutate(site.id),
-                      verifyMutation.isPending,
-                    )
+                    runAction(site.id, () => verifyMutation.mutate(site.id))
                   }
                   disabled={!site.key || busySiteId === site.id}
                 >
@@ -251,14 +245,11 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
                   type="button"
                   className="btn btn-outline btn-xs"
                   onClick={() =>
-                    runAction(
-                      site.id,
-                      () =>
-                        pushMutation.mutate({
-                          siteId: site.id,
-                          mode: "incremental",
-                        }),
-                      pushMutation.isPending,
+                    runAction(site.id, () =>
+                      pushMutation.mutate({
+                        siteId: site.id,
+                        mode: "incremental",
+                      }),
                     )
                   }
                   disabled={!site.key || busySiteId === site.id}
@@ -270,14 +261,11 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
                   type="button"
                   className="btn btn-outline btn-xs"
                   onClick={() =>
-                    runAction(
-                      site.id,
-                      () =>
-                        pushMutation.mutate({
-                          siteId: site.id,
-                          mode: "full",
-                        }),
-                      pushMutation.isPending,
+                    runAction(site.id, () =>
+                      pushMutation.mutate({
+                        siteId: site.id,
+                        mode: "full",
+                      }),
                     )
                   }
                   disabled={!site.key || busySiteId === site.id}

@@ -337,6 +337,13 @@
       "when": 1797048008136,
       "tag": "0047_indexnow_target",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797054351353,
+      "tag": "0048_indexnow_name",
+      "breakpoints": true
     }
   ]
 }

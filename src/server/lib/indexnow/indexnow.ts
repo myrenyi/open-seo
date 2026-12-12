@@ -2,9 +2,11 @@
  * IndexNow push primitives.
  *
  * Ported from the standalone indexnow-console project, reshaped for the
- * Workers runtime: no Node APIs, no axios, no local files — the site
- * configuration lives in D1 and every HTTP call goes through `fetch`.
+ * Workers runtime: no axios, no local files — the site configuration lives
+ * in D1 and every HTTP call goes through `fetch`. MD5 comes from
+ * node:crypto, which the Workers runtime provides under nodejs_compat.
  */
+import { createHash } from "node:crypto";
 
 /**
  * Where a push is delivered.
@@ -165,16 +167,12 @@ export async function loadSitemapEntries(input: {
  *
  * The incremental push compares this against the stored one to decide
  * whether a URL changed, so it has to be stable across runs and cheap to
- * store.
+ * store. The digest is MD5 of `url|lastmod` — the same formula the
+ * standalone indexnow-console tool used, so state imported from that tool
+ * still matches after the move.
  */
 export function hashUrlChange(url: string, lastmod: string): string {
-  const source = `${url}|${lastmod}`;
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < source.length; i += 1) {
-    hash ^= source.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
+  return createHash("md5").update(`${url}|${lastmod}`).digest("hex");
 }
 
 export type IndexNowPushOutcome = {

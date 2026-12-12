@@ -487,6 +487,8 @@ export const indexNowSites = sqliteTable(
       .references(() => projects.id, { onDelete: "cascade" }),
     /** Bare host, e.g. "example.com" — IndexNow wants the host, not a URL. */
     host: text("host").notNull(),
+    /** Display name carried over from the imported indexnow-console site. */
+    name: text("name"),
     /** IndexNow key: 8-128 chars of a-z A-Z 0-9 and "-". */
     key: text("key"),
     /** Sitemap that was found to work; null until one is detected. */

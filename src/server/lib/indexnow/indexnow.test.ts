@@ -56,6 +56,14 @@ describe("hashUrlChange", () => {
       hashUrlChange("https://a.com/y", "2026-01-01"),
     );
   });
+
+  it("matches the md5 digest the standalone indexnow-console tool stored", () => {
+    // The import from that tool brings its hashes along; they have to be
+    // the same formula or every URL looks changed.
+    expect(hashUrlChange("https://a.com/x", "2026-01-01")).toBe(
+      "33c7ce1ee52e1795bf11249b35f2a9bd",
+    );
+  });
 });
 
 describe("pushUrlsToIndexNow", () => {
@@ -64,7 +72,10 @@ describe("pushUrlsToIndexNow", () => {
   });
 
   it("posts to the shared endpoint by default", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response("{}", { status: 200 }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await pushUrlsToIndexNow({
@@ -78,7 +89,10 @@ describe("pushUrlsToIndexNow", () => {
   });
 
   it("posts to Bing alone when the target says so", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response("{}", { status: 200 }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await pushUrlsToIndexNow({
