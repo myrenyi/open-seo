@@ -169,6 +169,13 @@
       "when": 1796979660181,
       "tag": "0023_rank_sample_count",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797045461794,
+      "tag": "0024_indexnow_push",
+      "breakpoints": true
     }
   ]
 }

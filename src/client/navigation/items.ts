@@ -7,6 +7,7 @@ import {
   Link2,
   MessageSquare,
   Search,
+  Send,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -56,6 +57,11 @@ const projectNavItems = [
     to: "/p/$projectId/audit" as const,
     label: "站点审计",
     icon: ClipboardCheck,
+  },
+  {
+    to: "/p/$projectId/indexnow" as const,
+    label: "IndexNow 推送",
+    icon: Send,
   },
   {
     to: "/p/$projectId/brand-lookup" as const,
@@ -120,6 +126,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/indexnow"),
       ],
     },
   ];

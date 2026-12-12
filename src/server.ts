@@ -7,6 +7,7 @@ import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve"
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { runScheduledRankChecks } from "@/server/features/rank-tracking/services/scheduledRankChecks";
+import { IndexNowService } from "@/server/features/indexnow/services/IndexNowService";
 import { reconcileStaleAudits } from "@/server/features/audit/services/auditReconciler";
 import { getOrCreateOrganizationCustomer } from "@/server/billing/subscription";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
@@ -227,6 +228,13 @@ export default {
     }
     // Scope a per-request Postgres client for the cron run (no-op in D1 mode).
     await withPgClient(() => runScheduledRankChecks(env));
+    // IndexNow sites on a schedule push their changed URLs. A failure here
+    // must not stop the rank checks, so it is logged and swallowed.
+    try {
+      await withPgClient(() => IndexNowService.runDuePushes());
+    } catch (err) {
+      console.error("[cron] IndexNow scheduled push failed:", err);
+    }
     if (watchdogError) throw watchdogError;
   },
 };

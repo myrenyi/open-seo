@@ -455,3 +455,90 @@ export const backlinkSnapshots = pgTable(
     ),
   ],
 );
+/**
+ * IndexNow push targets.
+ *
+ * One row per site that gets "your content changed" notifications pushed to
+ * the IndexNow-participating search engines (Bing, Yandex, ...). The key is
+ * owned by the site and published as `/{key}.txt` at the site's root; the
+ * row only records it so the push can name the key and verify it later.
+ */
+export const indexNowSites = pgTable(
+  "indexnow_sites",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    /** Bare host, e.g. "example.com" — IndexNow wants the host, not a URL. */
+    host: text("host").notNull(),
+    /** IndexNow key: 8-128 chars of a-z A-Z 0-9 and "-". */
+    key: text("key"),
+    /** Sitemap that was found to work; null until one is detected. */
+    sitemapUrl: text("sitemap_url"),
+    scheduleInterval: text("schedule_interval", {
+      enum: ["manual", "hourly", "daily", "weekly"],
+    })
+      .notNull()
+      .default("manual"),
+    isActive: boolean("is_active").notNull().default(true),
+    lastPushedAt: text("last_pushed_at"),
+    lastPushUrlCount: integer("last_push_url_count"),
+    lastPushSuccess: boolean("last_push_success"),
+    lastPushMessage: text("last_push_message"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+  (table) => [
+    uniqueIndex("indexnow_sites_project_host_idx").on(table.projectId, table.host),
+    index("indexnow_sites_active_idx").on(table.isActive),
+  ],
+);
+
+/**
+ * Per-URL bookkeeping for incremental pushes.
+ *
+ * The hash of the URL's `lastmod` is what decides whether a URL changed
+ * since the last push, so the row set doubles as the push history.
+ */
+export const indexNowUrlState = pgTable(
+  "indexnow_url_state",
+  {
+    id: serial("id").primaryKey(),
+    siteId: text("site_id")
+      .notNull()
+      .references(() => indexNowSites.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    lastmodHash: text("lastmod_hash"),
+    lastPushedAt: text("last_pushed_at"),
+    pushCount: integer("push_count").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("indexnow_url_state_site_url_idx").on(table.siteId, table.url),
+    index("indexnow_url_state_site_idx").on(table.siteId),
+  ],
+);
+
+/** One row per push attempt, newest first. */
+export const indexNowPushHistory = pgTable(
+  "indexnow_push_history",
+  {
+    id: text("id").primaryKey(),
+    siteId: text("site_id")
+      .notNull()
+      .references(() => indexNowSites.id, { onDelete: "cascade" }),
+    pushedAt: text("pushed_at").notNull(),
+    mode: text("mode", { enum: ["incremental", "full"] }).notNull(),
+    urlCount: integer("url_count").notNull().default(0),
+    success: boolean("success").notNull().default(false),
+    httpCode: integer("http_code"),
+    message: text("message"),
+  },
+  (table) => [
+    index("indexnow_push_history_site_pushed_idx").on(
+      table.siteId,
+      table.pushedAt,
+    ),
+  ],
+);
