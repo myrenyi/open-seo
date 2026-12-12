@@ -81,10 +81,10 @@ function RankTrackingConfigModalContent({
   const isEdit = !!existingConfig;
   const [step, setStep] = useState<"config" | "keywords">("config");
   const [domain, setDomain] = useState(existingConfig?.domain ?? "");
-  // Desktop by default: a single device keeps the check cost at one unit
-  // per keyword, and "both" would double it.
+  // Both devices by default so nothing is dropped silently; the
+  // single-device options stay available for anyone who wants them.
   const [devices, setDevices] = useState<"both" | "desktop" | "mobile">(
-    existingConfig?.devices ?? "desktop",
+    existingConfig?.devices ?? "both",
   );
   const [locationCode, setLocationCode] = useState(
     existingConfig?.locationCode ?? initialMarket.locationCode,
@@ -345,8 +345,8 @@ function RankTrackingConfigModalContent({
             <option value="mobile">仅移动端</option>
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
-            默认只追桌面端：每个词每次检查只消耗一份积分，同时追两种设备会翻倍。
-            需要覆盖移动端用户时再改成「桌面端 + 移动端」。
+            默认两种设备都追：每个词每次检查消耗 2 倍积分，但桌面端和移动端的排名
+            都能看到。只追一端可以省一半积分。
           </div>
           {devices === "both" && (
             <div className="mt-1.5 flex items-start gap-1.5 text-xs text-info">

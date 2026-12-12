@@ -100,7 +100,7 @@ async function createConfig(input: {
     await RankTrackingRepository.updateConfig(existing.id, input.projectId, {
       isActive: true,
       languageCode,
-      devices: input.devices ?? "desktop",
+      devices: input.devices ?? "both",
       serpDepth: input.serpDepth,
       scheduleInterval,
       nextCheckAt,
@@ -121,7 +121,7 @@ async function createConfig(input: {
     locationCode,
     languageCode,
     locationName,
-    devices: input.devices ?? "desktop",
+    devices: input.devices ?? "both",
     serpDepth: input.serpDepth,
     scheduleInterval,
     nextCheckAt,
