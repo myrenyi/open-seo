@@ -6,6 +6,7 @@ import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { detectKeywordLanguage } from "@/shared/text-language";
 import type { GscTrackerPosition } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
+import { GSC_DATA_LAG_DAYS } from "@/shared/gsc";
 import {
   CpcCell,
   DeviceRankCell,
@@ -21,8 +22,10 @@ const HEADER_TOOLTIPS: Record<string, string> = {
   volume: "来自 Google 的预估月搜索量",
   kd: "关键词难度分数（0-100）—— 分数越高越难排名",
   cpc: "Google Ads 平均每次点击费用（美元）",
-  desktopPosition: "当前 Google 排名，并显示与对比周期的变化",
-  mobilePosition: "当前 Google 排名，并显示与对比周期的变化",
+  desktopPosition:
+    "实时查询得到的当前排名，并显示与对比周期的变化。查不到时改显 Search Console 近 28 天平均排名，并标上 GSC 角标。",
+  mobilePosition:
+    "实时查询得到的当前排名，并显示与对比周期的变化。查不到时改显 Search Console 近 28 天平均排名，并标上 GSC 角标。",
   url: "你站点上为该关键词获得排名的页面",
   serp: "搜索结果页上出现的特殊版块（如 AI 概览、相关问题）",
 };
@@ -159,6 +162,7 @@ function makeKeywordColumn(
  */
 function makeGscPositionColumn(
   positions: Record<string, GscTrackerPosition> | undefined,
+  countryLabel?: string,
 ): ColumnDef<RankTrackingRow> {
   return {
     id: "gscPosition",
@@ -172,16 +176,21 @@ function makeGscPositionColumn(
       const entry = positions?.[row.original.keyword.trim().toLowerCase()];
       if (!entry) {
         return (
-          <span className="text-xs text-base-content/40" title="Search Console 没有该词的美国区数据">
+          <span
+            className="text-xs text-base-content/40"
+            title={`Search Console 近 28 天内没有该词在${countryLabel ?? "目标市场"}的展示数据（该词近期在${countryLabel ?? "目标市场"}的展示次数为 0）`}
+          >
             —
           </span>
         );
       }
+      const title = [
+        `Search Console 数据，不是此刻的排名：`,
+        `近 28 天（截至 ${GSC_DATA_LAG_DAYS} 天前）${countryLabel ?? "目标市场"}的平均排名，第 ${entry.position.toFixed(1)} 位`,
+        `（${entry.impressions} 次展示 / ${entry.clicks} 次点击）。`,
+      ].join("");
       return (
-        <span
-          className="font-mono text-xs"
-          title={`Search Console 美国区平均排名：第 ${entry.position.toFixed(1)} 位（${entry.impressions} 次展示 / ${entry.clicks} 次点击）`}
-        >
+        <span className="font-mono text-xs" title={title}>
           {entry.position.toFixed(1)}
         </span>
       );
@@ -194,6 +203,7 @@ function makeDeviceColumn(
   device: "desktop" | "mobile",
   gscPositions?: Record<string, GscTrackerPosition>,
   countryLabel?: string,
+  serpDepth?: number,
 ): ColumnDef<RankTrackingRow> {
   const id = device === "desktop" ? "desktopPosition" : "mobilePosition";
   return {
@@ -217,10 +227,19 @@ function makeDeviceColumn(
         const gsc = gscPositions?.[row.original.keyword.trim().toLowerCase()];
         if (gsc) {
           const deviceLabel = device === "desktop" ? "电脑端" : "移动端";
+          const market = countryLabel ?? "目标市场";
+          // Spell out what this number is and is not: it is a historical
+          // average from Search Console, not where the site sits right now.
+          const title = [
+            `Search Console 数据，不是此刻的排名：`,
+            `近 28 天（截至 ${GSC_DATA_LAG_DAYS} 天前）${market} · ${deviceLabel}的平均排名，第 ${gsc.position.toFixed(1)} 位`,
+            `（${gsc.impressions} 次展示 / ${gsc.clicks} 次点击）。`,
+            `本次实时查询没在前 ${serpDepth ?? 40} 条结果里找到本站，所以这里用 GSC 数据替代。`,
+          ].join("");
           return (
             <span
               className="inline-flex items-center gap-1"
-              title={`Search Console · ${countryLabel ?? "目标市场"} · ${deviceLabel} · 近 28 天平均排名：第 ${gsc.position.toFixed(1)} 位（${gsc.impressions} 次展示 / ${gsc.clicks} 次点击）。实时快照未取到域名，此处用 GSC 数据兜底。`}
+              title={title}
             >
               <span className="font-mono text-xs">{gsc.position.toFixed(1)}</span>
               <span className="badge badge-xs border-0 bg-info/15 text-info">
@@ -328,6 +347,8 @@ export function useRankTrackingColumns(options: {
   };
   /** Human-readable name of the market the tracker watches. */
   countryLabel?: string;
+  /** How many results the live check looks at, quoted in the GSC tooltip. */
+  serpDepth?: number;
 }): ColumnDef<RankTrackingRow>[] {
   const {
     showDesktop,
@@ -339,6 +360,7 @@ export function useRankTrackingColumns(options: {
     locationName,
     gscPositions,
     countryLabel,
+    serpDepth,
   } = options;
   const locationLabel = locationName
     ? formatLocationLabel(locationName, 2)
@@ -350,13 +372,23 @@ export function useRankTrackingColumns(options: {
     ];
     if (showDesktop) {
       cols.push(
-        makeDeviceColumn("desktop", gscPositions?.desktop, countryLabel),
+        makeDeviceColumn(
+          "desktop",
+          gscPositions?.desktop,
+          countryLabel,
+          serpDepth,
+        ),
       );
       cols.push(makeUrlColumn("desktop", domain));
     }
     if (showMobile) {
       cols.push(
-        makeDeviceColumn("mobile", gscPositions?.mobile, countryLabel),
+        makeDeviceColumn(
+          "mobile",
+          gscPositions?.mobile,
+          countryLabel,
+          serpDepth,
+        ),
       );
       cols.push(makeUrlColumn("mobile", domain));
     }
@@ -377,5 +409,7 @@ export function useRankTrackingColumns(options: {
     onKeywordClick,
     onCheckKeyword,
     locationLabel,
+    countryLabel,
+    serpDepth,
   ]);
 }

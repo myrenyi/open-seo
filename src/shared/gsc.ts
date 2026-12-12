@@ -12,3 +12,10 @@ export const GSC_OAUTH_SCOPES = [
 
 export const GSC_SELF_HOSTED_SETUP_DOCS_URL =
   "https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md";
+
+/**
+ * How many days behind "today" Search Console's data still is. The report
+ * window therefore ends three days ago, and anything that quotes a GSC
+ * position has to say so — the number describes the past, not the present.
+ */
+export const GSC_DATA_LAG_DAYS = 3;

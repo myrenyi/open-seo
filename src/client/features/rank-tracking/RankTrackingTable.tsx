@@ -45,6 +45,7 @@ export function RankTrackingTable({
   onCheckKeyword,
   onCheckSelected,
   gscPositions,
+  countryLabel,
 }: {
   totalCount: number;
   rows: RankTrackingRow[];
@@ -98,6 +99,8 @@ export function RankTrackingTable({
     onCheckKeyword,
     locationName,
     gscPositions,
+    countryLabel,
+    serpDepth,
   });
 
   const visibleRows = useMemo(
