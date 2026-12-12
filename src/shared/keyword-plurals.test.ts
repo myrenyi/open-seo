@@ -29,6 +29,15 @@ describe("dedupePluralKeywords", () => {
     expect(dedupePluralKeywords(words)).toEqual(words);
   });
 
+  it("keeps only the singular of a transformer-style pair", () => {
+    // The case that showed up in the domain keyword suggestions:
+    // "rectifier transformer" and "rectifier transformers" are two rows
+    // but one ranking.
+    expect(
+      dedupePluralKeywords(["rectifier transformer", "rectifier transformers"]),
+    ).toEqual(["rectifier transformer"]);
+  });
+
   it("matches the -es plural form when the singular is present", () => {
     expect(dedupePluralKeywords(["box", "boxes", "torch", "torches"])).toEqual([
       "box",

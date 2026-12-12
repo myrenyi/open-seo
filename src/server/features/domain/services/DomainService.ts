@@ -8,6 +8,7 @@ import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/research
 import { joinClauses } from "@/server/lib/dataforseo/filters";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import type { ResearchScope } from "@/shared/researchScope";
+import { dedupePluralKeywords } from "@/shared/keyword-plurals";
 import { mapKeywordItem } from "@/server/features/domain/services/domainKeywordMapper";
 import { getKeywordsPage } from "@/server/features/domain/services/domainKeywordsPage";
 import { getPagesPage } from "@/server/features/domain/services/domainPagesPage";
@@ -167,7 +168,7 @@ async function getSuggestedKeywords(
     )
     .safeParse(cachedRaw);
   if (cached.success && cached.data.length > 0) {
-    return cached.data;
+    return dropPluralSuggestions(cached.data);
   }
 
   const dataforseo = createDataforseoClient(billingCustomer);
@@ -200,9 +201,10 @@ async function getSuggestedKeywords(
       keywordDifficulty: item.keywordDifficulty,
     }));
 
-  if (keywords.length > 0) {
+  const deduped = dropPluralSuggestions(keywords);
+  if (deduped.length > 0) {
     waitUntil(
-      setCached(cacheKey, keywords, DOMAIN_OVERVIEW_TTL_SECONDS).catch(
+      setCached(cacheKey, deduped, DOMAIN_OVERVIEW_TTL_SECONDS).catch(
         (error) => {
           console.error(
             "domain.keyword-suggestions.cache-write failed:",
@@ -213,7 +215,20 @@ async function getSuggestedKeywords(
     );
   }
 
-  return keywords;
+  return deduped;
+}
+
+/**
+ * Drops the plural half of a singular/plural pair in a suggestion list.
+ *
+ * "rectifier transformer" and "rectifier transformers" are two rows but
+ * one ranking — tracking both doubles the check cost for a single position.
+ * The singular is the one that is kept, the same rule the GSC picker and
+ * the batch importer use.
+ */
+function dropPluralSuggestions<T extends { keyword: string }>(rows: T[]): T[] {
+  const kept = new Set(dedupePluralKeywords(rows.map((row) => row.keyword)));
+  return rows.filter((row) => kept.has(row.keyword));
 }
 
 export const DomainService = {
