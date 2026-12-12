@@ -55,6 +55,10 @@ function RankTrackingIndex() {
         <RankTrackingAddKeywordsModal
           projectId={projectId}
           onClose={() => setShowAddKeywords(false)}
+          onAddDomain={() => {
+            setShowAddKeywords(false);
+            setShowConfigModal(true);
+          }}
           onAdded={(result) => {
             setShowAddKeywords(false);
             invalidateConfigs();

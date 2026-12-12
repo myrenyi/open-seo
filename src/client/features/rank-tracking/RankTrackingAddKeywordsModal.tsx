@@ -11,10 +11,13 @@ export function RankTrackingAddKeywordsModal({
   projectId,
   onClose,
   onAdded,
+  onAddDomain,
 }: {
   projectId: string;
   onClose: () => void;
   onAdded: (result: { added: number; checkTriggered: boolean }) => void;
+  /** Opens the "add domain" dialog — the only way out of the empty state. */
+  onAddDomain?: () => void;
 }) {
   const [configId, setConfigId] = useState<string | null>(null);
   const summariesQuery = useQuery({
@@ -52,9 +55,20 @@ export function RankTrackingAddKeywordsModal({
           <span className="loading loading-spinner loading-md" />
         </div>
       ) : active.length === 0 ? (
-        <p className="py-6 text-center text-sm text-base-content/60">
-          还没有追踪的域名，请先添加域名。
-        </p>
+        <div className="py-6 text-center space-y-3">
+          <p className="text-sm text-base-content/60">
+            还没有追踪的域名，请先添加域名。
+          </p>
+          {onAddDomain ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onAddDomain}
+            >
+              去添加域名
+            </button>
+          ) : null}
+        </div>
       ) : (
         <div className="space-y-2">
           <p className="text-sm text-base-content/70">

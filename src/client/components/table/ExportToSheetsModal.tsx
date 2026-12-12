@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Check, ExternalLink, X } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { Modal } from "@/client/components/Modal";
 import {
   closeExportToSheetsModal,
@@ -42,14 +42,6 @@ export function ExportToSheetsModal() {
             Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard
           </h3>
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-xs btn-square"
-          onClick={closeExportToSheetsModal}
-          aria-label="关闭"
-        >
-          <X className="size-4" />
-        </button>
       </div>
 
       <p className="text-sm text-base-content/75">
