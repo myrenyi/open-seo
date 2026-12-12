@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { KeyRound, Loader2 } from "lucide-react";
 import { Modal } from "@/client/components/Modal";
 import {
+  addIndexNowSite,
   generateIndexNowKey,
   updateIndexNowSite,
 } from "@/serverFunctions/indexnow";
@@ -74,15 +75,27 @@ export function IndexNowSiteModal({
     }
     setIsSaving(true);
     try {
-      await updateIndexNowSite({
-        data: {
-          projectId,
-          siteId: site?.id ?? "",
-          key: key.trim() || null,
-          sitemapUrl: sitemapUrl.trim() || null,
-          scheduleInterval,
-        },
-      });
+      if (site) {
+        await updateIndexNowSite({
+          data: {
+            projectId,
+            siteId: site.id,
+            key: key.trim() || null,
+            sitemapUrl: sitemapUrl.trim() || null,
+            scheduleInterval,
+          },
+        });
+      } else {
+        await addIndexNowSite({
+          data: {
+            projectId,
+            host: host.trim(),
+            key: key.trim() || null,
+            sitemapUrl: sitemapUrl.trim() || null,
+            scheduleInterval,
+          },
+        });
+      }
       toast.success(site ? "已保存" : "已添加");
       onSaved();
       onClose();

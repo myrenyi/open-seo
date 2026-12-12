@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  addIndexNowSite,
   deleteIndexNowSite,
   getIndexNowHistory,
   getIndexNowSites,
@@ -61,17 +60,6 @@ export function IndexNowPage({ projectId }: { projectId: string }) {
       queryKey: ["indexNowHistory", projectId, historySiteId],
     });
   };
-
-  const addMutation = useMutation({
-    mutationFn: (host: string) =>
-      addIndexNowSite({ data: { projectId, host } }),
-    onSuccess: () => {
-      toast.success("已添加站点");
-      invalidate();
-    },
-    onError: (error) =>
-      toast.error(getStandardErrorMessage(error, "添加站点失败")),
-  });
 
   const deleteMutation = useMutation({
     mutationFn: (siteId: string) =>
