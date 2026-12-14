@@ -159,11 +159,13 @@ async function estimateCost(
       existingKeywordCount + additionalKeywordCount,
     ),
   );
+  // Worst case: every keyword takes every sampling round.
   const { costUsd, costCredits } = estimateRankCheckCredits(
     keywordCount,
     config.devices,
     config.serpDepth,
     "live",
+    config.sampleCount ?? 1,
   );
   const scheduleInterval = isScheduledRankTrackingInterval(
     config.scheduleInterval,

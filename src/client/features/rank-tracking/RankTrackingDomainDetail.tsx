@@ -415,6 +415,7 @@ export function RankTrackingDomainDetail({
           keywordCount={pendingCheck.count}
           devices={config.devices}
           serpDepth={config.serpDepth}
+          sampleCount={config.sampleCount}
           isPending={isPending}
           onRunNow={() =>
             startCheck({

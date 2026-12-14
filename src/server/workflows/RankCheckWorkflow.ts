@@ -23,6 +23,7 @@ import {
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
 import {
+  estimateActualRankCheckCredits,
   estimateRankCheckCredits,
   rankCheckCostApprovalError,
   type RankCheckMethod,
@@ -58,6 +59,8 @@ export async function prepareRankCheckKeywords(input: {
   billingCustomer: BillingCustomerContext;
   devices: RankCheckParams["devices"];
   serpDepth: number;
+  /** How many times a keyword may be resampled. */
+  sampleCount?: number;
   trigger: RankCheckParams["trigger"];
   keywordIds?: string[];
   maxCostCredits?: number;
@@ -88,11 +91,14 @@ export async function prepareRankCheckKeywords(input: {
     throw new AppError("INTERNAL_ERROR", "暂无需要追踪的关键词");
   }
 
+  // Upper bound: a live check resamples the keywords it did not find, so
+  // the approval has to cover the worst case rather than one round.
   const { costCredits } = estimateRankCheckCredits(
     trackingKeywords.length,
     input.devices,
     input.serpDepth,
     input.trigger === "scheduled" ? "queued" : "live",
+    input.sampleCount ?? 1,
   );
   if (input.maxCostCredits != null && costCredits > input.maxCostCredits) {
     throw new AppError(
@@ -146,6 +152,8 @@ async function finalizeRankCheckRun(input: {
   trigger: RankCheckParams["trigger"];
   batchError: string | null;
   queueStats: QueuedCheckStats | null;
+  /** Live SERP calls the run actually made. */
+  liveCalls: number;
   devices: RankCheckParams["devices"];
   serpDepth: number;
   domain: string;
@@ -197,12 +205,23 @@ async function finalizeRankCheckRun(input: {
   try {
     const method: RankCheckMethod =
       input.queueStats && input.queueStats.queueTasks > 0 ? "queued" : "live";
-    const { costUsd, costCredits } = estimateRankCheckCredits(
-      keywordsChecked,
-      input.devices,
-      input.serpDepth,
-      method,
-    );
+    // Bill what the run actually spent: resampling rounds and failed calls
+    // are paid for too, and the per-keyword estimate cannot see them.
+    const queuedTasks = input.queueStats?.queueTasks ?? 0;
+    const liveCalls = input.liveCalls;
+    const { costUsd, costCredits } =
+      liveCalls > 0 || queuedTasks > 0
+        ? estimateActualRankCheckCredits({
+            liveCalls,
+            queuedTasks,
+            depth: input.serpDepth,
+          })
+        : estimateRankCheckCredits(
+            keywordsChecked,
+            input.devices,
+            input.serpDepth,
+            method,
+          );
     await RankTrackingRepository.recordSpend({
       id: crypto.randomUUID(),
       runId: input.runId,
@@ -362,6 +381,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
             billingCustomer,
             devices,
             serpDepth,
+            sampleCount,
             trigger,
             keywordIds,
             maxCostCredits,
@@ -375,6 +395,9 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
 
       let batchError: string | null = null;
       let queueStats: QueuedCheckStats | null = null;
+      // Live SERP calls the run actually made — the per-keyword estimate
+      // cannot know how many sampling rounds a keyword needed.
+      let liveCalls = 0;
 
       try {
         const checkContext = {
@@ -394,7 +417,9 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         if (trigger === "scheduled") {
           queueStats = await runQueuedCheck(step, checkContext);
         } else {
-          const failedKeywords = await runLiveCheck(step, checkContext);
+          const live = await runLiveCheck(step, checkContext);
+          liveCalls = live.calls;
+          const failedKeywords = live.failedKeywords;
           // The live endpoint answers "Internal SE Server Error" for a share
           // of long-tail queries at larger depths — and it bills the call
           // anyway. The task queue serves the same depth reliably, so the
@@ -408,6 +433,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
               step,
               { ...checkContext, keywords: failedKeywords },
             );
+            liveCalls += queueStats.liveCalls;
           }
         }
       } catch (error) {
@@ -426,6 +452,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           trigger,
           batchError,
           queueStats,
+          liveCalls,
           devices,
           serpDepth,
           domain,

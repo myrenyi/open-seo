@@ -131,7 +131,7 @@ function expandToTaskInputs(
 async function checkBatchLive(
   ctx: CheckContext,
   tasks: RankCheckTaskInput[],
-): Promise<{ written: number; failed: RankCheckTaskInput[] }> {
+): Promise<{ written: number; failed: RankCheckTaskInput[]; calls: number }> {
   const call = (task: RankCheckTaskInput) =>
     ctx.client.serp
       .rankCheck({
@@ -150,6 +150,9 @@ async function checkBatchLive(
     `${task.keywordId}:${task.device}`;
   const best = new Map<string, RankCheckResultWithDevice>();
   const failed: RankCheckTaskInput[] = [];
+  // Every call to the live endpoint is billed, including the ones that fail
+  // and the extra sampling rounds — the ledger has to reflect that.
+  let calls = tasks.length;
 
   const keepBest = (task: RankCheckTaskInput, result: RankCheckResultWithDevice) => {
     const key = taskKey(task);
@@ -176,6 +179,7 @@ async function checkBatchLive(
       `[rank-check] ${ctx.runId} ${failed.length} live call(s) failed, retrying once`,
     );
     await new Promise((resolve) => setTimeout(resolve, LIVE_RETRY_DELAY_MS));
+    calls += failed.length;
     const retried = await Promise.allSettled(failed.map(call));
     retried.forEach((outcome, index) => {
       if (outcome.status === "fulfilled") {
@@ -206,6 +210,7 @@ async function checkBatchLive(
       `[rank-check] ${ctx.runId} sampling round ${round + 1}/${rounds} for ${pending.length} keyword(s) the first round did not find`,
     );
     await new Promise((resolve) => setTimeout(resolve, SAMPLE_ROUND_DELAY_MS));
+    calls += pending.length;
     const sampled = await Promise.allSettled(pending.map(call));
     sampled.forEach((outcome, index) => {
       if (outcome.status === "fulfilled") {
@@ -223,7 +228,7 @@ async function checkBatchLive(
   // Keyword/device pairs the live endpoint could not answer. The caller
   // sends them through the task queue, which serves the same depth reliably.
   const stillFailed = tasks.filter((task) => !best.has(taskKey(task)));
-  return { written: results.length, failed: stillFailed };
+  return { written: results.length, failed: stillFailed, calls };
 }
 
 /**
@@ -235,8 +240,9 @@ async function checkBatchLive(
 export async function runLiveCheck(
   step: WorkflowStep,
   ctx: CheckContext,
-): Promise<KeywordEntry[]> {
+): Promise<{ failedKeywords: KeywordEntry[]; calls: number }> {
   const failedKeywordIds = new Set<string>();
+  let calls = 0;
   for (let i = 0; i < ctx.keywords.length; i += LIVE_KEYWORDS_PER_BATCH) {
     const keywordBatch = ctx.keywords.slice(i, i + LIVE_KEYWORDS_PER_BATCH);
     const batchTasks = expandToTaskInputs(keywordBatch, ctx.devices);
@@ -248,17 +254,21 @@ export async function runLiveCheck(
       `live-batch-${batchIndex}`,
       SINGLE_ATTEMPT_STEP_CONFIG,
       async () => {
-        const { written, failed } = await checkBatchLive(ctx, batchTasks);
+        const { written, failed, calls: batchCalls } = await checkBatchLive(ctx, batchTasks);
         // Progress for the UI; finalize recounts from the DB anyway.
         await RankTrackingRepository.updateRun(ctx.runId, {
           keywordsChecked,
         });
-        return { written, failed: failed.map((task) => task.keywordId) };
+        return { written, failed: failed.map((task) => task.keywordId), calls: batchCalls };
       },
     );
     for (const keywordId of batch.failed) failedKeywordIds.add(keywordId);
+    calls += batch.calls;
   }
-  return ctx.keywords.filter((keyword) => failedKeywordIds.has(keyword.id));
+  return {
+    failedKeywords: ctx.keywords.filter((keyword) => failedKeywordIds.has(keyword.id)),
+    calls,
+  };
 }
 
 // Poll cadence for queued tasks. Standard-priority tasks complete in ~5
@@ -379,6 +389,8 @@ export interface QueuedCheckStats {
   fallbackTasks: number;
   /** Fallback tasks that produced a snapshot. */
   fallbackChecked: number;
+  /** Live SERP calls made by the fallback (each one is billed). */
+  liveCalls: number;
 }
 
 /**
@@ -444,6 +456,7 @@ export async function runQueuedCheck(
     queueCollected: 0,
     fallbackTasks: 0,
     fallbackChecked: 0,
+    liveCalls: 0,
   };
 
   // Poll until everything is collected or the ~15 minute window closes. A
@@ -504,6 +517,7 @@ export async function runQueuedCheck(
       () => checkBatchLive(ctx, batch),
     );
     stats.fallbackChecked += fallbackResult.written;
+    stats.liveCalls += fallbackResult.calls;
   }
 
   return stats;

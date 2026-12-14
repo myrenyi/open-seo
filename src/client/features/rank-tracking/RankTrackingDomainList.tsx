@@ -354,6 +354,7 @@ function DomainRow({
           keywordCount={keywordCount}
           devices={summary.devices}
           serpDepth={summary.serpDepth}
+          sampleCount={summary.sampleCount}
           isPending={isPending}
           onRunNow={() => startCheck({})}
           onCancel={() => setCheckOpen(false)}

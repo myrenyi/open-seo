@@ -438,6 +438,7 @@ function RankTrackingConfigModalContent({
             devices,
             serpDepth,
             schedule === "manual" ? "live" : "queued",
+            sampleCount,
           );
           const checksPerMonth =
             schedule === "daily" ? 30 : schedule === "weekly" ? 4 : 1;
@@ -449,6 +450,14 @@ function RankTrackingConfigModalContent({
                 </span>{" "}
                 每个关键词每次检查
               </div>
+              {sampleCount > 1 ? (
+                <div>
+                  复采 {sampleCount} 次：没找到的词会再查，最坏情况每个词花到{" "}
+                  <span className="font-mono font-semibold text-base-content">
+                    ~${(costPerKeyword * sampleCount).toFixed(4)}
+                  </span>
+                </div>
+              ) : null}
               {schedule !== "manual" && (
                 <div>
                   50 个关键词每月约需{" "}

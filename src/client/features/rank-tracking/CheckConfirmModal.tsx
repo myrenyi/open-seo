@@ -12,6 +12,7 @@ export function CheckConfirmModal({
   keywordCount,
   devices,
   serpDepth,
+  sampleCount = 1,
   isPending,
   onRunNow,
   onCancel,
@@ -19,15 +20,19 @@ export function CheckConfirmModal({
   keywordCount: number;
   devices: RankTrackingConfig["devices"];
   serpDepth: number;
+  /** How many times a keyword may be resampled when it is not found. */
+  sampleCount?: number;
   isPending: boolean;
   onRunNow: () => void;
   onCancel: () => void;
 }) {
+  // Worst case: every keyword takes every sampling round.
   const { costUsd } = estimateRankCheckCredits(
     keywordCount,
     devices,
     serpDepth,
     "live",
+    sampleCount,
   );
   const dc = devicesCount(devices);
   const totalChecks = keywordCount * dc;
@@ -46,6 +51,9 @@ export function CheckConfirmModal({
         </h3>
         <p className="text-sm text-base-content/60 mt-1">
           {keywordCount} 个关键词 &times; {dc} 个设备 = {totalChecks} 次 SERP 检查
+          {sampleCount > 1
+            ? `（没找到的词最多再采 ${sampleCount - 1} 次，最坏情况 ${totalChecks * sampleCount} 次）`
+            : ""}
         </p>
       </div>
 

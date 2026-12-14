@@ -93,6 +93,32 @@ function costPerSerpAtDepth(depth: number, method: RankCheckMethod): number {
     : LIVE_BASE_PAGE_COST_USD + (pages - 1) * LIVE_EXTRA_PAGE_COST_USD;
 }
 
+/**
+ * The cost of the calls a run actually made.
+ *
+ * The per-keyword estimate cannot know how many sampling rounds a keyword
+ * needed, so the spend ledger is computed from the real call counts.
+ */
+export function estimateActualRankCheckCredits(input: {
+  liveCalls: number;
+  queuedTasks: number;
+  depth: number;
+}): { costUsd: number; costCredits: number } {
+  const liveUsd =
+    input.liveCalls *
+    costPerSerpAtDepth(input.depth, "live") *
+    SEO_DATA_COST_MARKUP;
+  const queuedUsd =
+    input.queuedTasks *
+    costPerSerpAtDepth(input.depth, "queued") *
+    SEO_DATA_COST_MARKUP;
+  const costUsd = roundUsdForBilling(liveUsd + queuedUsd);
+  return {
+    costUsd,
+    costCredits: Math.ceil(costUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD),
+  };
+}
+
 export function depthToPages(depth: number): number {
   return depth / 10;
 }
@@ -106,8 +132,18 @@ export function estimateRankCheckCredits(
   devices: RankTrackingConfig["devices"],
   depth: number,
   method: RankCheckMethod,
+  /**
+   * How many times a keyword may be sampled when the first result set misses
+   * it. Only the live path resamples, and only the keywords that were not
+   * found — but the upper bound has to assume every keyword takes every
+   * round, otherwise a run could spend past what the user approved.
+   */
+  sampleCount = 1,
 ) {
-  const totalChecks = keywordCount * devicesCount(devices);
+  const totalChecks =
+    keywordCount *
+    devicesCount(devices) *
+    (method === "live" ? Math.max(1, sampleCount) : 1);
   const checksPerMeteredCall = method === "queued" ? MAX_TASKS_PER_POST : 1;
   let costUsd = 0;
   let costCredits = 0;
