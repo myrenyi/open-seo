@@ -1,0 +1,1 @@
+ALTER TABLE "rank_tracking_configs" ADD COLUMN "host_filter" text;

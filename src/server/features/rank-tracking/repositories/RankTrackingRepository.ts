@@ -133,6 +133,7 @@ async function getDueConfigsWithOrganization(nowIso: string) {
         locationName: rankTrackingConfigs.locationName,
         devices: rankTrackingConfigs.devices,
         serpDepth: rankTrackingConfigs.serpDepth,
+        hostFilter: rankTrackingConfigs.hostFilter,
         scheduleInterval: rankTrackingConfigs.scheduleInterval,
         nextCheckAt: rankTrackingConfigs.nextCheckAt,
         organizationId: projects.organizationId,
@@ -471,10 +472,7 @@ async function getKeywordCountsForConfigs(configIds: string[]) {
  * count a check.
  */
 async function recordSpend(data: InferInsertModel<typeof rankCheckSpends>) {
-  await db
-    .insert(rankCheckSpends)
-    .values(data)
-    .onConflictDoNothing();
+  await db.insert(rankCheckSpends).values(data).onConflictDoNothing();
 }
 
 /** Project ids owned by an organization — the access boundary for the ledger. */

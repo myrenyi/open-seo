@@ -101,6 +101,14 @@ function RankTrackingConfigModalContent({
   const [sampleCount, setSampleCount] = useState(
     existingConfig?.sampleCount ?? 1,
   );
+  // Matching scope: "domain" keeps the default (the domain plus every one of
+  // its subdomains); "host" narrows it to one exact hostname.
+  const [hostScope, setHostScope] = useState<"domain" | "host">(
+    existingConfig?.hostFilter ? "host" : "domain",
+  );
+  const [hostFilter, setHostFilter] = useState(
+    existingConfig?.hostFilter ?? "",
+  );
   const [targetingMode, setTargetingMode] = useState<"national" | "local">(
     existingConfig?.locationName ? "local" : "national",
   );
@@ -152,10 +160,24 @@ function RankTrackingConfigModalContent({
       return;
     }
     setDomain(parsedDomain.data);
+    const finalHostFilter =
+      hostScope === "host"
+        ? hostFilter.trim().toLowerCase() || `www.${parsedDomain.data}`
+        : null;
+    if (finalHostFilter && !finalHostFilter.includes(".")) {
+      toast.error("主机名格式不正确，请填写类似 www.example.com 的完整主机名");
+      return;
+    }
     if (isEdit) {
-      updateMutation.mutate(parsedDomain.data);
+      updateMutation.mutate({
+        domain: parsedDomain.data,
+        hostFilter: finalHostFilter,
+      });
     } else {
-      createMutation.mutate(parsedDomain.data);
+      createMutation.mutate({
+        domain: parsedDomain.data,
+        hostFilter: finalHostFilter,
+      });
     }
   };
 
@@ -345,8 +367,8 @@ function RankTrackingConfigModalContent({
             <option value="mobile">仅移动端</option>
           </select>
           <div className="mt-1.5 text-xs text-base-content/50">
-            默认两种设备都追：每个词每次检查消耗 2 倍积分，但桌面端和移动端的排名
-            都能看到。只追一端可以省一半积分。
+            默认两种设备都追：每个词每次检查消耗 2
+            倍积分，但桌面端和移动端的排名 都能看到。只追一端可以省一半积分。
           </div>
           {devices === "both" && (
             <div className="mt-1.5 flex items-start gap-1.5 text-xs text-info">
@@ -426,7 +448,38 @@ function RankTrackingConfigModalContent({
           <div className="mt-1.5 text-xs text-base-content/50">
             Google 对同一个词会返回多套结果页（本地版、语言聚簇版等），单次查询
             有时恰好不含你的站点。开多次时，系统会重复查询并取其中
-            <strong>最好的名次</strong>。只对没命中的词加查，所以成本只按实际多查的次数增加。
+            <strong>最好的名次</strong>
+            。只对没命中的词加查，所以成本只按实际多查的次数增加。
+          </div>
+        </div>
+
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text font-medium">匹配范围</span>
+          </label>
+          <select
+            className="select select-bordered w-full"
+            value={hostScope}
+            onChange={(e) =>
+              setHostScope(e.target.value === "host" ? "host" : "domain")
+            }
+          >
+            <option value="domain">整个域名（含所有子域）</option>
+            <option value="host">仅指定主机名</option>
+          </select>
+          {hostScope === "host" ? (
+            <input
+              type="text"
+              className="input input-bordered w-full mt-2"
+              value={hostFilter}
+              placeholder={`www.${domain || "example.com"}`}
+              onChange={(e) => setHostFilter(e.target.value)}
+            />
+          ) : null}
+          <div className="mt-1.5 text-xs text-base-content/50">
+            {hostScope === "host"
+              ? "只把这个主机名的结果算作你的排名；域名下的其他站点（de.、fil. 等子站）一律不计。"
+              : "默认：域名本身和它的所有子站都算作你的排名。"}
           </div>
         </div>
 

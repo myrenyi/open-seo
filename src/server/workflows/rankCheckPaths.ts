@@ -91,6 +91,11 @@ interface CheckContext {
   serpDepth: number;
   domain: string;
   /**
+   * Restrict the match to one exact hostname. When set, the domain's other
+   * subdomains (de., fil., ...) no longer count as a ranking.
+   */
+  hostFilter: string | null;
+  /**
    * How many times a keyword is sampled when the target domain is not in the
    * first result set. The best (lowest) position across the samples wins.
    */
@@ -142,6 +147,7 @@ async function checkBatchLive(
         locationName: ctx.locationName,
         device: task.device,
         targetDomain: ctx.domain,
+        hostFilter: ctx.hostFilter,
         depth: ctx.serpDepth,
       })
       .then((r) => ({ ...r, device: task.device }));
@@ -337,6 +343,7 @@ async function collectQueuedRound(
           keywordId: task.keywordId,
           keyword: task.keyword,
           targetDomain: ctx.domain,
+          hostFilter: ctx.hostFilter,
           depth: ctx.serpDepth,
         }),
       ),

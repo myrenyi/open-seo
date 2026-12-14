@@ -101,6 +101,7 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       serpDepth: data.serpDepth,
       scheduleInterval: data.scheduleInterval,
       sampleCount: data.sampleCount,
+      hostFilter: data.hostFilter,
     });
 
     waitUntil(
@@ -134,6 +135,7 @@ export const updateRankTrackingConfig = createServerFn({ method: "POST" })
       scheduleInterval: data.scheduleInterval,
       isActive: data.isActive,
       sampleCount: data.sampleCount,
+      hostFilter: data.hostFilter,
     });
     return { success: true };
   });

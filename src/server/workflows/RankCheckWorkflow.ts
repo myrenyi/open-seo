@@ -41,6 +41,11 @@ interface RankCheckParams {
   billingCustomer: BillingCustomerContext;
   projectId: string;
   domain: string;
+  /**
+   * Restrict the match to one exact hostname (e.g. "www.example.com").
+   * Null keeps the default: the domain plus every one of its subdomains.
+   */
+  hostFilter?: string | null;
   /** How many times a keyword is sampled when the first result set misses it. */
   sampleCount?: number;
   locationCode: number;
@@ -336,6 +341,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
       billingCustomer,
       projectId,
       domain,
+      hostFilter,
       locationCode,
       languageCode,
       locationName,
@@ -406,6 +412,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           devices,
           serpDepth,
           domain,
+          hostFilter: hostFilter ?? null,
           sampleCount: sampleCount ?? 1,
           locationCode,
           languageCode,
@@ -429,10 +436,10 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
             console.log(
               `[rank-check] ${runId} ${failedKeywords.length} keyword(s) failed on the live endpoint, retrying through the task queue`,
             );
-            queueStats = await runQueuedCheck(
-              step,
-              { ...checkContext, keywords: failedKeywords },
-            );
+            queueStats = await runQueuedCheck(step, {
+              ...checkContext,
+              keywords: failedKeywords,
+            });
             liveCalls += queueStats.liveCalls;
           }
         }

@@ -153,11 +153,33 @@ export function extractResultHost(item: SerpLiveItem): {
   return { host: null, url: null };
 }
 
+/**
+ * Whether two hostnames point at the same site. Google sometimes reports a
+ * www page without the "www." prefix (and sometimes the other way round), so
+ * the two spellings are treated as one host.
+ */
+function sameHost(a: string, b: string): boolean {
+  if (a === b) return true;
+  const strip = (host: string) =>
+    host.startsWith("www.") ? host.slice(4) : host;
+  return strip(a) === strip(b);
+}
+
 function buildRankCheckResult(
-  input: { keywordId: string; keyword: string; targetDomain: string },
+  input: {
+    keywordId: string;
+    keyword: string;
+    targetDomain: string;
+    /**
+     * Restrict the match to one exact hostname. When set, the domain's other
+     * subdomains (de., fil., ...) no longer count as a ranking.
+     */
+    hostFilter?: string | null;
+  },
   items: SerpLiveItem[],
 ): RankCheckResult {
   const target = input.targetDomain.toLowerCase();
+  const hostFilter = input.hostFilter?.trim().toLowerCase() || null;
   // Prefer the host recovered from the breadcrumb: it is the result's real
   // domain, while item.domain is "google.com" for every result whose
   // destination Google hides.
@@ -166,6 +188,9 @@ function buildRankCheckResult(
     const { host } = extractResultHost(item);
     const domain = host ?? item.domain?.toLowerCase() ?? null;
     if (!domain) return false;
+    // A host filter narrows the match to one hostname: the domain's other
+    // subdomains (de., fil., ...) stop counting as a ranking.
+    if (hostFilter) return sameHost(domain, hostFilter);
     return domain === target || domain.endsWith(`.${target}`);
   });
 
@@ -178,8 +203,8 @@ function buildRankCheckResult(
         .filter((item) => item.type === "people_also_ask")
         .flatMap((item) => item.items ?? [])
         .map((element) =>
-        typeof element === "string" ? "" : (element.title?.trim() ?? ""),
-      )
+          typeof element === "string" ? "" : (element.title?.trim() ?? ""),
+        )
         .filter(Boolean),
     ),
   ];
@@ -213,7 +238,6 @@ function buildRankCheckResult(
  */
 const MAX_UNREADABLE_SHARE = 0.6;
 
-
 /**
  * Builds the rank check result, falling back to resolving Google's opaque
  * result links when DataForSEO reports the domain as "google.com".
@@ -226,6 +250,11 @@ async function buildRankCheckResultResolving(
     keywordId: string;
     keyword: string;
     targetDomain: string;
+    /**
+     * Restrict the match to one exact hostname. When set, the domain's other
+     * subdomains no longer count as a ranking.
+     */
+    hostFilter?: string | null;
     /** How deep the SERP was requested — the resolver looks that far. */
     depth: number;
   },
@@ -260,6 +289,11 @@ export async function fetchRankCheckSerp(input: {
   locationName?: string;
   device: "desktop" | "mobile";
   targetDomain: string;
+  /**
+   * Restrict the match to one exact hostname. When set, the domain's other
+   * subdomains no longer count as a ranking.
+   */
+  hostFilter?: string | null;
   depth: number;
 }): Promise<DataforseoApiResponse<RankCheckResult>> {
   const depth = clampSerpDepth(input.depth);
@@ -404,6 +438,11 @@ export async function fetchRankCheckTaskResult(input: {
   keywordId: string;
   keyword: string;
   targetDomain: string;
+  /**
+   * Restrict the match to one exact hostname. When set, the domain's other
+   * subdomains no longer count as a ranking.
+   */
+  hostFilter?: string | null;
   /** How deep the queued task was posted with — the resolver looks that far. */
   depth: number;
 }): Promise<RankCheckTaskOutcome> {

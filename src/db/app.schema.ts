@@ -221,6 +221,11 @@ export const rankTrackingConfigs = sqliteTable(
       .default("both"),
     serpDepth: integer("serp_depth").notNull(),
     /**
+     * Restrict the match to one exact hostname, e.g. "www.example.com".
+     * Null keeps the default: the domain plus every one of its subdomains.
+     */
+    hostFilter: text("host_filter"),
+    /**
      * How many times a keyword is sampled when the target domain is not in
      * the first result set. Google returns different SERP variants for the
      * same query (a local variant and a language-cluster variant, for one),

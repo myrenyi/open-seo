@@ -44,6 +44,11 @@ type RankCheckConfigForStart = Pick<
   | "devices"
   | "serpDepth"
 > & {
+  /**
+   * Restrict the match to one exact hostname (e.g. "www.example.com").
+   * Undefined or null keeps the default: the domain plus all its subdomains.
+   */
+  hostFilter?: string | null;
   /** How many times a keyword is sampled when the first result set misses it. */
   sampleCount?: number;
 };
@@ -172,6 +177,7 @@ export async function beginRankCheckRun(input: {
             billingCustomer: input.billingCustomer,
             projectId: input.projectId,
             domain: input.config.domain,
+            hostFilter: input.config.hostFilter ?? null,
             sampleCount: input.config.sampleCount ?? 1,
             locationCode: input.config.locationCode,
             languageCode: input.config.languageCode,

@@ -49,6 +49,7 @@ beforeAll(async () => {
       language_code TEXT NOT NULL DEFAULT 'en',
       devices TEXT NOT NULL DEFAULT 'both',
       serp_depth INTEGER NOT NULL,
+      host_filter TEXT,
       schedule_interval TEXT NOT NULL DEFAULT 'weekly',
       location_name TEXT,
       is_active INTEGER NOT NULL DEFAULT 1,

@@ -38,6 +38,19 @@ import { RankTrackingKeywordService } from "./RankTrackingKeywordService";
 // Config
 // ---------------------------------------------------------------------------
 
+/**
+ * Normalizes a hostname filter: strips any scheme or path, lowercases, and
+ * treats an empty value as "match the whole domain".
+ */
+function normalizeHostFilter(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed) return null;
+  const withoutScheme = trimmed.replace(/^[a-z]+:\/\//, "");
+  const hostname = withoutScheme.split("/")[0].split(":")[0];
+  return hostname.replace(/\.$/, "") || null;
+}
+
 async function createConfig(input: {
   projectId: string;
   projectMarket: { locationCode: number; languageCode: string };
@@ -50,8 +63,14 @@ async function createConfig(input: {
   scheduleInterval?: RankTrackingConfig["scheduleInterval"];
   /** How many times a keyword is sampled when the first result set misses it. */
   sampleCount?: number;
+  /**
+   * Restrict the match to one exact hostname (e.g. "www.example.com").
+   * Null keeps the default: the domain plus every one of its subdomains.
+   */
+  hostFilter?: string | null;
 }) {
   const normalizedDomain = normalizeDomain(input.domain);
+  const hostFilter = normalizeHostFilter(input.hostFilter);
 
   const { locationCode, languageCode } = resolveMarket(
     input,
@@ -105,6 +124,7 @@ async function createConfig(input: {
       scheduleInterval,
       nextCheckAt,
       sampleCount: input.sampleCount ?? 1,
+      hostFilter,
       // Drop any stale skip reason from before it was archived so the
       // re-added domain doesn't surface an outdated warning.
       lastSkipReason: null,
@@ -126,6 +146,7 @@ async function createConfig(input: {
     scheduleInterval,
     nextCheckAt,
     sampleCount: input.sampleCount ?? 1,
+    hostFilter,
     isActive: true,
     lastCheckedAt: null,
     lastSkipReason: null,
@@ -151,6 +172,11 @@ async function updateConfig(
     isActive?: boolean;
     /** How many times a keyword is sampled when the first result set misses it. */
     sampleCount?: number;
+    /**
+     * Restrict the match to one exact hostname (e.g. "www.example.com").
+     * Null clears the filter and falls back to the domain plus all subdomains.
+     */
+    hostFilter?: string | null;
   },
 ) {
   const updates: typeof input & { nextCheckAt?: string | null } = {};
@@ -167,6 +193,8 @@ async function updateConfig(
   if (input.serpDepth !== undefined) updates.serpDepth = input.serpDepth;
   if (input.isActive !== undefined) updates.isActive = input.isActive;
   if (input.sampleCount !== undefined) updates.sampleCount = input.sampleCount;
+  if (input.hostFilter !== undefined)
+    updates.hostFilter = normalizeHostFilter(input.hostFilter);
 
   if (input.scheduleInterval !== undefined) {
     updates.scheduleInterval = input.scheduleInterval;

@@ -38,12 +38,13 @@ export function useSaveConfigMutations(input: {
   };
 
   const createMutation = useMutation({
-    mutationFn: (normalizedDomain: string) =>
+    mutationFn: (payload: { domain: string; hostFilter: string | null }) =>
       createRankTrackingConfig({
         data: {
           projectId,
-          domain: normalizedDomain,
+          domain: payload.domain,
           ...common,
+          hostFilter: payload.hostFilter,
           locationName:
             fields.targetingMode === "local" ? fields.locationName : undefined,
         },
@@ -59,13 +60,14 @@ export function useSaveConfigMutations(input: {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (normalizedDomain: string) =>
+    mutationFn: (payload: { domain: string; hostFilter: string | null }) =>
       updateRankTrackingConfig({
         data: {
           projectId,
           configId: existingConfig!.id,
-          domain: normalizedDomain,
+          domain: payload.domain,
           ...common,
+          hostFilter: payload.hostFilter,
           // null clears a previously-set local target; undefined would leave
           // the old location_name in the DB and silently keep city targeting.
           locationName:

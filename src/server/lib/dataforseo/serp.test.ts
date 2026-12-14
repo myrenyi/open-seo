@@ -78,11 +78,7 @@ describe("rank check task queue", () => {
     // false "not ranking" — and it billed the full depth while doing so. We
     // ask for the whole depth and pick the target out ourselves.
     const posted = parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1]);
-    expect(posted).toMatchObject([
-      { depth: 20 },
-      { depth: 20 },
-      { depth: 20 },
-    ]);
+    expect(posted).toMatchObject([{ depth: 20 }, { depth: 20 }, { depth: 20 }]);
     for (const entry of posted) {
       expect(entry.stop_crawl_on_match ?? null).toBeNull();
       expect(entry.find_targets_in ?? null).toBeNull();
@@ -180,5 +176,96 @@ describe("rank check task queue", () => {
         paaQuestions: [],
       },
     });
+  });
+
+  it("counts a subdomain only when no host filter is set", async () => {
+    // A fresh Response per call: the body can only be read once.
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+      Response.json({
+        status_code: 20000,
+        tasks: [
+          {
+            id: "task-a",
+            status_code: 20000,
+            cost: 0,
+            path: ["v3", "serp", "google", "organic", "task_get", "advanced"],
+            result: [
+              {
+                items: [
+                  {
+                    type: "organic",
+                    rank_group: 2,
+                    rank_absolute: 2,
+                    domain: "de.example.com",
+                    url: "https://de.example.com/page",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const base = {
+      taskId: "task-a",
+      keywordId: "kw-1",
+      keyword: "alpha",
+      targetDomain: "example.com",
+      depth: 20,
+    };
+
+    const withoutFilter = await fetchRankCheckTaskResult(base);
+    if (withoutFilter.status !== "completed") throw new Error("not completed");
+    expect(withoutFilter.result.position).toBe(2);
+
+    const withFilter = await fetchRankCheckTaskResult({
+      ...base,
+      hostFilter: "www.example.com",
+    });
+    if (withFilter.status !== "completed") throw new Error("not completed");
+    expect(withFilter.result.position).toBeNull();
+  });
+
+  it("treats a www host and the bare host as the same site", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+      Response.json({
+        status_code: 20000,
+        tasks: [
+          {
+            id: "task-a",
+            status_code: 20000,
+            cost: 0,
+            path: ["v3", "serp", "google", "organic", "task_get", "advanced"],
+            result: [
+              {
+                items: [
+                  {
+                    type: "organic",
+                    rank_group: 8,
+                    rank_absolute: 8,
+                    domain: "example.com",
+                    url: "https://example.com/page",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const outcome = await fetchRankCheckTaskResult({
+      taskId: "task-a",
+      keywordId: "kw-1",
+      keyword: "alpha",
+      targetDomain: "example.com",
+      hostFilter: "www.example.com",
+      depth: 20,
+    });
+    if (outcome.status !== "completed") throw new Error("not completed");
+    expect(outcome.result.position).toBe(8);
   });
 });
