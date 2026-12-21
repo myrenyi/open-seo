@@ -605,26 +605,10 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       { kind: "direct_user_action" },
     );
 
-    let checkTriggered = false;
-    if (result.addedIds.length > 0) {
-      try {
-        const triggerResult = await RankTrackingService.triggerCheck({
-          configId: data.configId,
-          projectId: context.projectId,
-          billingCustomer: context,
-          keywordIds: result.addedIds,
-        });
-        checkTriggered = triggerResult.ok;
-        if (!triggerResult.ok) {
-          console.info(
-            "[rank-tracking] auto-check skipped: %s",
-            triggerResult.reason,
-          );
-        }
-      } catch (err) {
-        logAutoActionFailure("auto-check", err);
-      }
-    }
+    // Importing keywords only stores them. A rank check is deliberately NOT
+    // started here: the user triggers checks manually ("仅手动"), so adding
+    // keywords never spends credits on its own.
+    const checkTriggered = false;
 
     // Fetch keyword metrics (awaited so they're in the DB before client re-fetches)
     if (result.added > 0) {
