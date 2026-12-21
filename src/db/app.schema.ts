@@ -226,6 +226,12 @@ export const rankTrackingConfigs = sqliteTable(
      */
     hostFilter: text("host_filter"),
     /**
+     * Comma-separated keyword language allowlist. "en" (default) accepts only
+     * English queries; "en,zh-TW" adds Traditional Chinese. Everything else
+     * (Simplified Chinese, Japanese, German, ...) is blocked either way.
+     */
+    keywordLanguages: text("keyword_languages").notNull().default("en"),
+    /**
      * How many times a keyword is sampled when the target domain is not in
      * the first result set. Google returns different SERP variants for the
      * same query (a local variant and a language-cluster variant, for one),
@@ -521,7 +527,10 @@ export const indexNowSites = sqliteTable(
       .default(sql`(current_timestamp)`),
   },
   (table) => [
-    uniqueIndex("indexnow_sites_project_host_idx").on(table.projectId, table.host),
+    uniqueIndex("indexnow_sites_project_host_idx").on(
+      table.projectId,
+      table.host,
+    ),
     index("indexnow_sites_active_idx").on(table.isActive),
   ],
 );

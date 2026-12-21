@@ -30,6 +30,10 @@ import {
   resolveKeywordDataLanguage,
   resolveMarket,
 } from "@/shared/keyword-locations";
+import {
+  defaultKeywordLanguagesForSerpLanguage,
+  parseKeywordLanguageList,
+} from "@/shared/keyword-language-allowlist";
 import { getLatestResults } from "./rankTrackingResults";
 import { toSqliteTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
 import { RankTrackingKeywordService } from "./RankTrackingKeywordService";
@@ -68,6 +72,12 @@ async function createConfig(input: {
    * Null keeps the default: the domain plus every one of its subdomains.
    */
   hostFilter?: string | null;
+  /**
+   * Comma-separated keyword language allowlist ("en" or "en,zh-TW").
+   * Defaults to following the SERP language: zh-* also accepts Traditional
+   * Chinese.
+   */
+  keywordLanguages?: string;
 }) {
   const normalizedDomain = normalizeDomain(input.domain);
   const hostFilter = normalizeHostFilter(input.hostFilter);
@@ -76,6 +86,10 @@ async function createConfig(input: {
     input,
     input.projectMarket,
   );
+  const keywordLanguages =
+    input.keywordLanguages !== undefined
+      ? parseKeywordLanguageList(input.keywordLanguages).join(",")
+      : defaultKeywordLanguagesForSerpLanguage(languageCode);
   const scheduleInterval = input.scheduleInterval ?? "manual";
   const nextCheckAt = isScheduledRankTrackingInterval(scheduleInterval)
     ? computeNextCheckAt(scheduleInterval)
@@ -125,6 +139,7 @@ async function createConfig(input: {
       nextCheckAt,
       sampleCount: input.sampleCount ?? 1,
       hostFilter,
+      keywordLanguages,
       // Drop any stale skip reason from before it was archived so the
       // re-added domain doesn't surface an outdated warning.
       lastSkipReason: null,
@@ -147,6 +162,7 @@ async function createConfig(input: {
     nextCheckAt,
     sampleCount: input.sampleCount ?? 1,
     hostFilter,
+    keywordLanguages,
     isActive: true,
     lastCheckedAt: null,
     lastSkipReason: null,
@@ -177,6 +193,10 @@ async function updateConfig(
      * Null clears the filter and falls back to the domain plus all subdomains.
      */
     hostFilter?: string | null;
+    /**
+     * Comma-separated keyword language allowlist ("en" or "en,zh-TW").
+     */
+    keywordLanguages?: string;
   },
 ) {
   const updates: typeof input & { nextCheckAt?: string | null } = {};
@@ -195,6 +215,10 @@ async function updateConfig(
   if (input.sampleCount !== undefined) updates.sampleCount = input.sampleCount;
   if (input.hostFilter !== undefined)
     updates.hostFilter = normalizeHostFilter(input.hostFilter);
+  if (input.keywordLanguages !== undefined)
+    updates.keywordLanguages = parseKeywordLanguageList(
+      input.keywordLanguages,
+    ).join(",");
 
   if (input.scheduleInterval !== undefined) {
     updates.scheduleInterval = input.scheduleInterval;

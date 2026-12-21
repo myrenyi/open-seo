@@ -4,6 +4,12 @@ import {
   filterEnglishKeywords,
   isEnglishKeyword,
 } from "./text-language";
+import {
+  defaultKeywordLanguagesForSerpLanguage,
+  isKeywordAllowed,
+  keywordLanguageFilterLabel,
+  parseKeywordLanguageList,
+} from "./keyword-language-allowlist";
 
 describe("detectKeywordLanguage", () => {
   it("keeps plain English queries", () => {
@@ -18,14 +24,46 @@ describe("detectKeywordLanguage", () => {
     }
   });
 
-  it("flags non-Latin scripts", () => {
+  it("flags non-Latin scripts that are not Chinese", () => {
+    for (const kw of ["питон пластина", "медицинское оборудование"]) {
+      expect(detectKeywordLanguage(kw)).toBe("foreign");
+    }
+  });
+
+  it("flags Simplified Chinese when it carries Simplified-only characters", () => {
+    for (const kw of ["夹具", "医疗床", "电梯安装", "医院收费", "办公楼"]) {
+      expect(detectKeywordLanguage(kw)).toBe("foreign");
+    }
+  });
+
+  it("detects Traditional Chinese keywords", () => {
     for (const kw of [
-      "和睦家",
-      "深圳割包皮",
-      "питон пластина",
-      "медицинское оборудование",
-      "夹具",
+      "電梯",
+      "升降機",
+      "醫院收費",
+      "私家醫院",
+      "門診收費",
+      "香港",
+      "台灣",
+      "平台",
+      "皇后",
+      "台北",
+      "醫療收費",
     ]) {
+      expect(detectKeywordLanguage(kw)).toBe("traditional-chinese");
+    }
+  });
+
+  it("treats shared-character Chinese as Traditional so real queries survive", () => {
+    // Every character is valid in Traditional Chinese too — blocking these
+    // would drop real Traditional queries like 平台 / 台北 / 和睦家.
+    for (const kw of ["和睦家", "深圳割包皮"]) {
+      expect(detectKeywordLanguage(kw)).toBe("traditional-chinese");
+    }
+  });
+
+  it("flags Japanese and Korean queries as foreign", () => {
+    for (const kw of ["エレベーター", "昇降機の価格", "엘리베이터"]) {
       expect(detectKeywordLanguage(kw)).toBe("foreign");
     }
   });
@@ -197,5 +235,33 @@ describe("filterEnglishKeywords", () => {
       "bone plate",
       "laser cutter",
     ]);
+  });
+});
+
+describe("keyword language allowlist", () => {
+  it("defaults to English only", () => {
+    expect(parseKeywordLanguageList(undefined)).toEqual(["en"]);
+    expect(isKeywordAllowed("bone plate", "en")).toBe(true);
+    expect(isKeywordAllowed("升降機", "en")).toBe(false);
+    expect(isKeywordAllowed("Preis für Stahl", "en")).toBe(false);
+  });
+
+  it("accepts English + Traditional Chinese and blocks everything else", () => {
+    expect(isKeywordAllowed("bone plate", "en,zh-TW")).toBe(true);
+    expect(isKeywordAllowed("升降機收費", "en,zh-TW")).toBe(true);
+    expect(isKeywordAllowed("医院收费", "en,zh-TW")).toBe(false);
+    expect(isKeywordAllowed("Preis für Stahl", "en,zh-TW")).toBe(false);
+    expect(isKeywordAllowed("エレベーター", "en,zh-TW")).toBe(false);
+  });
+
+  it("derives the default allowlist from the SERP language", () => {
+    expect(defaultKeywordLanguagesForSerpLanguage("zh-TW")).toBe("en,zh-TW");
+    expect(defaultKeywordLanguagesForSerpLanguage("zh-HK")).toBe("en,zh-TW");
+    expect(defaultKeywordLanguagesForSerpLanguage("en")).toBe("en");
+  });
+
+  it("labels the allowlist for filters and toasts", () => {
+    expect(keywordLanguageFilterLabel("en")).toBe("英文");
+    expect(keywordLanguageFilterLabel("en,zh-TW")).toBe("英文/繁体中文");
   });
 });

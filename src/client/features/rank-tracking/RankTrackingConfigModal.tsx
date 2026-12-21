@@ -16,6 +16,12 @@ import {
   SERP_LANGUAGE_OPTIONS,
   getIsoCountryCode,
 } from "@/shared/keyword-locations";
+import {
+  KEYWORD_LANGUAGE_OPTIONS,
+  defaultKeywordLanguagesForSerpLanguage,
+  normalizeKeywordLanguageOption,
+  type KeywordLanguageAllowlist,
+} from "@/shared/keyword-language-allowlist";
 import { LocationSelect } from "@/client/components/LocationSelect";
 import type { ProjectMarket } from "@/client/features/projects/types";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
@@ -31,6 +37,18 @@ type Props = {
   onSaved: (createdConfigId?: string) => void;
   onConfigCreated?: () => void;
 };
+
+function initialKeywordLanguages(
+  existingConfig: RankTrackingConfig | null | undefined,
+  initialMarket: ProjectMarket,
+): KeywordLanguageAllowlist {
+  return normalizeKeywordLanguageOption(
+    existingConfig?.keywordLanguages ??
+      defaultKeywordLanguagesForSerpLanguage(
+        existingConfig?.languageCode ?? initialMarket.languageCode,
+      ),
+  );
+}
 
 export function RankTrackingConfigModal({
   projectId,
@@ -92,6 +110,21 @@ function RankTrackingConfigModalContent({
   const [languageCode, setLanguageCode] = useState(
     existingConfig?.languageCode ?? initialMarket.languageCode,
   );
+  const [keywordLanguages, setKeywordLanguages] =
+    useState<KeywordLanguageAllowlist>(
+      initialKeywordLanguages(existingConfig, initialMarket),
+    );
+  // Until the user picks a keyword language by hand, keep the filter in step
+  // with the SERP language (zh-TW -> English + Traditional Chinese).
+  const [keywordLanguagesTouched, setKeywordLanguagesTouched] = useState(false);
+  const handleSerpLanguageChange = (nextLanguage: string) => {
+    setLanguageCode(nextLanguage);
+    if (!keywordLanguagesTouched) {
+      setKeywordLanguages(
+        defaultKeywordLanguagesForSerpLanguage(nextLanguage),
+      );
+    }
+  };
   const [serpDepth, setSerpDepth] = useState(
     existingConfig?.serpDepth ?? DEFAULT_SERP_DEPTH,
   );
@@ -134,6 +167,7 @@ function RankTrackingConfigModalContent({
       locationName,
       schedule,
       sampleCount,
+      keywordLanguages,
     },
     onCreated: (configId) => {
       setCreatedConfigId(configId);
@@ -243,6 +277,7 @@ function RankTrackingConfigModalContent({
           projectId={projectId}
           domain={domain}
           locationCode={locationCode}
+          keywordLanguages={keywordLanguages}
           onDone={(id) => onSaved(id)}
           onClose={closeKeywordStep}
         />
@@ -308,7 +343,7 @@ function RankTrackingConfigModalContent({
             value={locationCode}
             onChange={(newLocationCode) => {
               setLocationCode(newLocationCode);
-              setLanguageCode(getLanguageCode(newLocationCode));
+              handleSerpLanguageChange(getLanguageCode(newLocationCode));
               // A picked city belongs to the previous country.
               setLocationName(undefined);
             }}
@@ -330,7 +365,7 @@ function RankTrackingConfigModalContent({
           <select
             className="select select-bordered w-full"
             value={languageCode}
-            onChange={(e) => setLanguageCode(e.target.value)}
+            onChange={(e) => handleSerpLanguageChange(e.target.value)}
           >
             {SERP_LANGUAGE_OPTIONS.map((language) => (
               <option key={language.code} value={language.code}>
@@ -341,6 +376,32 @@ function RankTrackingConfigModalContent({
           <div className="mt-1.5 text-xs text-base-content/50">
             默认使用该国家的语言。任何语言都可以在任意国家追踪 ——
             请选择你的客户实际使用的语言。
+          </div>
+        </div>
+
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text font-medium">关键词语言</span>
+          </label>
+          <select
+            className="select select-bordered w-full"
+            value={keywordLanguages}
+            onChange={(e) => {
+              setKeywordLanguages(
+                normalizeKeywordLanguageOption(e.target.value),
+              );
+              setKeywordLanguagesTouched(true);
+            }}
+          >
+            {KEYWORD_LANGUAGE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <div className="mt-1.5 text-xs text-base-content/50">
+            英文站保持「仅英文」；繁体中文站选「英文 +
+            繁体中文」。简体中文、日文、德文等其他语言一律屏蔽，添加关键词时也会自动跳过。
           </div>
         </div>
 

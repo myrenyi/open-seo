@@ -102,6 +102,7 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       scheduleInterval: data.scheduleInterval,
       sampleCount: data.sampleCount,
       hostFilter: data.hostFilter,
+      keywordLanguages: data.keywordLanguages,
     });
 
     waitUntil(
@@ -136,6 +137,7 @@ export const updateRankTrackingConfig = createServerFn({ method: "POST" })
       isActive: data.isActive,
       sampleCount: data.sampleCount,
       hostFilter: data.hostFilter,
+      keywordLanguages: data.keywordLanguages,
     });
     return { success: true };
   });

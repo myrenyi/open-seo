@@ -18,6 +18,10 @@ import {
 } from "@/shared/rank-tracking";
 import { dedupePluralKeywords } from "@/shared/keyword-plurals";
 import {
+  isKeywordAllowed,
+  keywordLanguageFilterLabel,
+} from "@/shared/keyword-language-allowlist";
+import {
   isKeywordTooLong,
   partitionByKeywordLength,
 } from "@/shared/keyword-length";
@@ -73,11 +77,14 @@ const TABS: {
 export function AddKeywordsPanel({
   configId,
   projectId,
+  keywordLanguages,
   onSuccess,
   onCancel,
 }: {
   configId: string;
   projectId: string;
+  /** Keyword language allowlist for this tracker ("en" or "en,zh-TW"). */
+  keywordLanguages: string;
   onSuccess: (result: { added: number; checkTriggered: boolean }) => void;
   onCancel: () => void;
 }) {
@@ -91,6 +98,7 @@ export function AddKeywordsPanel({
     () => parseKeywordLines(keywordInput),
     [keywordInput],
   );
+  const languageLabel = keywordLanguageFilterLabel(keywordLanguages);
 
   const mutation = useMutation({
     mutationFn: (kws: string[]) =>
@@ -101,11 +109,22 @@ export function AddKeywordsPanel({
       setCsvFileName(null);
       // Singular/plural duplicates are reconciled server-side; say what
       // happened so a silently dropped keyword is not a mystery.
-      if (result.removed > 0 || result.skipped > 0) {
+      if (
+        result.removed > 0 ||
+        result.skipped > 0 ||
+        result.blockedByLanguage > 0
+      ) {
         toast.success(
           `已添加 ${result.added} 个关键词` +
-            (result.removed > 0 ? `，移除 ${result.removed} 个重复复数词` : "") +
-            (result.skipped > 0 ? `，跳过 ${result.skipped} 个重复复数词` : ""),
+            (result.removed > 0
+              ? `，移除 ${result.removed} 个重复复数词`
+              : "") +
+            (result.skipped > 0
+              ? `，跳过 ${result.skipped} 个重复复数词`
+              : "") +
+            (result.blockedByLanguage > 0
+              ? `，跳过 ${result.blockedByLanguage} 个语言不符的词`
+              : ""),
         );
       }
       onSuccess(result);
@@ -134,11 +153,26 @@ export function AddKeywordsPanel({
       toast.error(`关键词长度不能超过 ${MAX_TRACKED_KEYWORD_LENGTH} 个字符。`);
       return;
     }
+    // Drop keywords outside the tracker's language allowlist before sending —
+    // the server enforces the same rule, this just tells the user why.
+    const allowedKeywords = valid.filter((keyword) =>
+      isKeywordAllowed(keyword, keywordLanguages),
+    );
+    const blockedByLanguage = valid.length - allowedKeywords.length;
+    if (blockedByLanguage > 0) {
+      toast.warning(
+        `已跳过 ${blockedByLanguage} 个不在允许语言（${languageLabel}）内的关键词`,
+      );
+    }
+    if (allowedKeywords.length === 0) {
+      toast.error(`没有可添加的关键词：此站点只允许 ${languageLabel}。`);
+      return;
+    }
     if (valid.length > MAX_ADD_KEYWORDS) {
       toast.error(`单次最多添加 ${MAX_ADD_KEYWORDS} 个关键词。`);
       return;
     }
-    mutation.mutate(valid);
+    mutation.mutate(allowedKeywords);
   };
 
   const handleCsv = async (file: File) => {
@@ -291,6 +325,7 @@ export function AddKeywordsPanel({
       {tab === "saved" && (
         <SavedKeywordsPicker
           projectId={projectId}
+          keywordLanguages={keywordLanguages}
           isPending={isPending}
           onCancel={() => setTab("manual")}
           onConfirm={(keywords) => submit(keywords)}
@@ -300,6 +335,7 @@ export function AddKeywordsPanel({
       {tab === "gsc" && (
         <GscQueryPicker
           projectId={projectId}
+          keywordLanguages={keywordLanguages}
           isPending={isPending}
           onCancel={() => setTab("manual")}
           onConfirm={(keywords) => submit(keywords)}
@@ -312,11 +348,13 @@ export function AddKeywordsPanel({
 /** Bulk-picks from the project's saved keywords to seed a rank tracker. */
 function SavedKeywordsPicker({
   projectId,
+  keywordLanguages,
   isPending,
   onCancel,
   onConfirm,
 }: {
   projectId: string;
+  keywordLanguages: string;
   isPending: boolean;
   onCancel: () => void;
   onConfirm: (keywords: string[]) => void;
@@ -355,10 +393,11 @@ function SavedKeywordsPicker({
     return rows
       .filter((row) => !pluralKeywords.has(String(row.keyword)))
       .filter((row) => !isKeywordTooLong(String(row.keyword)))
+      .filter((row) => isKeywordAllowed(String(row.keyword), keywordLanguages))
       .filter((row) =>
         needle ? String(row.keyword).toLowerCase().includes(needle) : true,
       );
-  }, [filter, rows, pluralKeywords]);
+  }, [filter, rows, pluralKeywords, keywordLanguages]);
   const hiddenCount = rows.length - visible.length;
 
   const toggle = (keyword: string) => {
@@ -458,7 +497,7 @@ function SavedKeywordsPicker({
           )}
           {hiddenCount > 0 && (
             <span className="ml-1 text-base-content/50">
-              （已隐藏 {hiddenCount} 个：复数 / 超长）
+              （已隐藏 {hiddenCount} 个：复数 / 超长 / 语言不符）
             </span>
           )}
         </p>

@@ -32,6 +32,10 @@ export function RankTrackingAddKeywordsModal({
     () => summaries.filter((summary) => summary.isActive !== false),
     [summaries],
   );
+  const selectedConfig = useMemo(
+    () => active.find((summary) => summary.id === configId) ?? null,
+    [active, configId],
+  );
 
   return (
     <Modal
@@ -47,6 +51,7 @@ export function RankTrackingAddKeywordsModal({
         <AddKeywordsPanel
           configId={configId}
           projectId={projectId}
+          keywordLanguages={selectedConfig?.keywordLanguages ?? "en"}
           onSuccess={onAdded}
           onCancel={() => setConfigId(null)}
         />

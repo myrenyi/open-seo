@@ -19,7 +19,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { removeTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
-import { detectKeywordLanguage } from "@/shared/text-language";
+import {
+  isKeywordAllowed,
+  keywordLanguageFilterLabel,
+} from "@/shared/keyword-language-allowlist";
 import { useRankTrackingColumns } from "./RankTrackingColumns";
 import { buildRankTrackingExport } from "./RankTrackingTableParts";
 import {
@@ -46,6 +49,7 @@ export function RankTrackingTable({
   onCheckSelected,
   gscPositions,
   countryLabel,
+  keywordLanguages,
 }: {
   totalCount: number;
   rows: RankTrackingRow[];
@@ -70,6 +74,8 @@ export function RankTrackingTable({
   };
   /** Human-readable name of the market the tracker watches. */
   countryLabel?: string;
+  /** Keyword language allowlist for this tracker ("en" or "en,zh-TW"). */
+  keywordLanguages: string;
 }) {
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
@@ -77,9 +83,11 @@ export function RankTrackingTable({
     null,
   );
   const selectAnchorRef = useRef<SelectionAnchor | null>(null);
-  // English-only by default: non-English queries (German, French, Russian
-  // buyers on an export site) have no comparable search volume or CPC.
-  const [englishOnly, setEnglishOnly] = useState(true);
+  // Language-filtered by default: only the tracker's allowed languages are
+  // shown (English only on English sites; English + Traditional Chinese on
+  // zh-Hant sites). Everything else is hidden until toggled on.
+  const [allowedOnly, setAllowedOnly] = useState(true);
+  const languageLabel = keywordLanguageFilterLabel(keywordLanguages);
 
   const handleKeywordClick = useCallback(
     (row: RankTrackingRow) =>
@@ -101,14 +109,15 @@ export function RankTrackingTable({
     gscPositions,
     countryLabel,
     serpDepth,
+    keywordLanguages,
   });
 
   const visibleRows = useMemo(
     () =>
-      englishOnly
-        ? rows.filter((row) => detectKeywordLanguage(row.keyword) === "english")
+      allowedOnly
+        ? rows.filter((row) => isKeywordAllowed(row.keyword, keywordLanguages))
         : rows,
-    [rows, englishOnly],
+    [rows, allowedOnly, keywordLanguages],
   );
   const foreignCount = rows.length - visibleRows.length;
 
@@ -201,10 +210,13 @@ export function RankTrackingTable({
   if (visibleRows.length === 0 && foreignCount > 0) {
     return (
       <div className="rounded-xl border border-dashed border-base-300 p-10 text-center text-sm text-base-content/55 space-y-2">
-        <p>这 {foreignCount} 个关键词都不是英文，已被「只看英文」过滤掉。</p>
+        <p>
+          这 {foreignCount} 个关键词都不是{languageLabel}，已被「只看
+          {languageLabel}」过滤掉。
+        </p>
         <button
           className="btn btn-ghost btn-xs"
-          onClick={() => setEnglishOnly(false)}
+          onClick={() => setAllowedOnly(false)}
         >
           显示全部 {foreignCount} 个
         </button>
@@ -308,15 +320,17 @@ export function RankTrackingTable({
         </span>
         {foreignCount > 0 ? (
           <>
-            <span>已隐藏 {foreignCount} 个非英文词</span>
+            <span>
+              已隐藏 {foreignCount} 个非{languageLabel}词
+            </span>
             <label className="inline-flex items-center gap-1 cursor-pointer">
               <input
                 type="checkbox"
                 className="checkbox checkbox-xs"
-                checked={englishOnly}
-                onChange={(event) => setEnglishOnly(event.target.checked)}
+                checked={allowedOnly}
+                onChange={(event) => setAllowedOnly(event.target.checked)}
               />
-              只看英文
+              只看{languageLabel}
             </label>
           </>
         ) : null}

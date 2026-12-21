@@ -75,6 +75,9 @@ const languageCodeField = z
   .string()
   .max(10)
   .refine(isSupportedLanguageCode, "Unsupported language code");
+// Which keyword languages this tracker accepts. English-only by default;
+// Traditional Chinese trackers opt in to "en,zh-TW" and also accept zh-Hant.
+const keywordLanguagesField = z.enum(["en", "en,zh-TW"]);
 
 export const getConfigsSchema = z.object({
   projectId: z.string().uuid(),
@@ -91,6 +94,7 @@ export const createConfigSchema = z.object({
   scheduleInterval: scheduleEnum.optional(),
   sampleCount: z.number().int().min(1).max(5).optional(),
   hostFilter: z.string().max(253).nullish(),
+  keywordLanguages: keywordLanguagesField.optional(),
 });
 
 export const updateConfigSchema = z.object({
@@ -106,6 +110,7 @@ export const updateConfigSchema = z.object({
   isActive: z.boolean().optional(),
   sampleCount: z.number().int().min(1).max(5).optional(),
   hostFilter: z.string().max(253).nullish(),
+  keywordLanguages: keywordLanguagesField.optional(),
 });
 
 export const triggerCheckSchema = z.object({

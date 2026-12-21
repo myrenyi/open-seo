@@ -8,6 +8,7 @@ import {
   MAX_KEYWORDS_PER_CONFIG,
 } from "@/shared/rank-tracking";
 import { reconcilePluralKeywords } from "@/shared/keyword-plurals";
+import { isKeywordAllowed } from "@/shared/keyword-language-allowlist";
 
 async function addKeywords(
   configId: string,
@@ -22,6 +23,13 @@ async function addKeywords(
 ) {
   const config = await getValidatedConfig(configId, projectId);
   const existing = await RankTrackingRepository.getKeywordsForConfig(configId);
+
+  // Language allowlist: English-only trackers drop Chinese/foreign queries,
+  // Traditional Chinese trackers keep English + zh-Hant and drop the rest.
+  const allowedKeywords = keywords.filter((keyword) =>
+    isKeywordAllowed(keyword, config.keywordLanguages),
+  );
+  const blockedByLanguage = keywords.length - allowedKeywords.length;
 
   if (existing.length >= MAX_KEYWORDS_PER_CONFIG) {
     throw new AppError(
@@ -38,14 +46,12 @@ async function addKeywords(
   // tracked — an incoming singular evicts a tracked plural, an incoming
   // plural whose singular is already tracked is skipped.
   const { toAdd, toRemove, skipped } = reconcilePluralKeywords(
-    keywords,
+    allowedKeywords,
     existingKeywords,
   );
 
   const evictedIds = await RankTrackingRepository.removeKeywordsFromConfig(
-    existing
-      .filter((kw) => toRemove.includes(kw.keyword))
-      .map((kw) => kw.id),
+    existing.filter((kw) => toRemove.includes(kw.keyword)).map((kw) => kw.id),
     configId,
   );
 
@@ -126,6 +132,8 @@ async function addKeywords(
     removed: evictedIds.length,
     // Incoming plurals dropped because their singular is already tracked.
     skipped: skipped.length,
+    // Keywords dropped because the tracker's language allowlist excludes them.
+    blockedByLanguage,
     scheduledEstimate,
   };
 }

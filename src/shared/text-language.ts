@@ -12,7 +12,34 @@
  * real traffic is never silently dropped.
  */
 
-export type KeywordLanguage = "english" | "foreign";
+import { SIMPLIFIED_ONLY_CHARS, TRADITIONAL_ONLY_CHARS } from "./zh-script-chars";
+
+export type KeywordLanguage = "english" | "traditional-chinese" | "foreign";
+
+/** Han characters, plus kana/Hangul which mark Japanese or Korean, not Chinese. */
+const HAN_LETTER = /\p{Script=Han}/u;
+const KANA_OR_HANGUL =
+  /[\u3040-\u30ff\uff66-\uff9d\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/;
+const SIMPLIFIED_ONLY_SET = new Set(SIMPLIFIED_ONLY_CHARS);
+const TRADITIONAL_ONLY_SET = new Set(TRADITIONAL_ONLY_CHARS);
+
+/**
+ * Chinese script: Traditional unless Simplified-only characters dominate.
+ * Ambiguous characters valid in both scripts (台, 后, 里, 面, 只) count as
+ * Traditional so common queries like 平台 or 皇后 are never rejected.
+ */
+function detectChineseLanguage(value: string): KeywordLanguage {
+  let simplifiedHits = 0;
+  let traditionalHits = 0;
+  for (const char of value) {
+    if (SIMPLIFIED_ONLY_SET.has(char)) simplifiedHits += 1;
+    else if (TRADITIONAL_ONLY_SET.has(char)) traditionalHits += 1;
+  }
+  if (simplifiedHits === 0 || traditionalHits > simplifiedHits) {
+    return "traditional-chinese";
+  }
+  return "foreign";
+}
 
 /**
  * Any letter that is not Latin script marks a non-English query.
@@ -331,6 +358,13 @@ const FOREIGN_WORDS: Record<string, string[]> = {
 export function detectKeywordLanguage(text: string): KeywordLanguage {
   const value = text.trim();
   if (!value) return "english";
+
+  // Chinese first: Han is not Latin script, so the generic check below would
+  // flag every Chinese query as foreign. Kana/Hangul still mean foreign.
+  if (HAN_LETTER.test(value)) {
+    if (KANA_OR_HANGUL.test(value)) return "foreign";
+    return detectChineseLanguage(value);
+  }
 
   if (NON_LATIN_LETTER.test(value)) return "foreign";
   if (FOREIGN_DIACRITIC.test(value)) return "foreign";

@@ -3,6 +3,10 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Check, Loader2, Search, TrendingUp } from "lucide-react";
 import { getGscTopQueries } from "@/serverFunctions/rank-tracking";
 import { detectKeywordLanguage } from "@/shared/text-language";
+import {
+  isKeywordAllowed,
+  keywordLanguageFilterLabel,
+} from "@/shared/keyword-language-allowlist";
 import { isKeywordTooLong } from "@/shared/keyword-length";
 
 const PAGE_SIZE = 300;
@@ -21,20 +25,25 @@ type GscQueryRow = {
  */
 export function GscQueryPicker({
   projectId,
+  keywordLanguages,
   isPending,
   onCancel,
   onConfirm,
 }: {
   projectId: string;
+  /** Keyword language allowlist for this tracker ("en" or "en,zh-TW"). */
+  keywordLanguages: string;
   isPending: boolean;
   onCancel: () => void;
   onConfirm: (keywords: string[]) => void;
 }) {
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // English-only by default: an export site's query list also carries German,
-  // French and Russian rows whose search volume and CPC are not comparable.
-  const [englishOnly, setEnglishOnly] = useState(true);
+  // Language-filtered by default: an export site's query list also carries
+  // German, French and Russian rows whose search volume and CPC are not
+  // comparable. zh-Hant trackers additionally keep Traditional Chinese.
+  const [allowedOnly, setAllowedOnly] = useState(true);
+  const languageLabel = keywordLanguageFilterLabel(keywordLanguages);
 
   const query = useInfiniteQuery({
     queryKey: ["gscTopQueries", projectId, filter.trim()],
@@ -72,9 +81,9 @@ export function GscQueryPicker({
         // row cannot block the whole import.
         .filter((row) => !isKeywordTooLong(row.keyword))
         .filter((row) =>
-          englishOnly ? detectKeywordLanguage(row.keyword) === "english" : true,
+          allowedOnly ? isKeywordAllowed(row.keyword, keywordLanguages) : true,
         ),
-    [rows, englishOnly],
+    [rows, allowedOnly, keywordLanguages],
   );
   const hiddenCount = rows.length - visible.length;
 
@@ -108,15 +117,15 @@ export function GscQueryPicker({
         <div className="flex gap-1.5">
           <label
             className="btn btn-ghost btn-xs gap-1"
-            title="只显示英文查询词"
+            title={`只显示${languageLabel}查询词`}
           >
             <input
               type="checkbox"
               className="checkbox checkbox-xs"
-              checked={englishOnly}
-              onChange={(event) => setEnglishOnly(event.target.checked)}
+              checked={allowedOnly}
+              onChange={(event) => setAllowedOnly(event.target.checked)}
             />
-            只看英文
+            只看{languageLabel}
           </label>
           <button
             type="button"
@@ -178,8 +187,12 @@ export function GscQueryPicker({
               <tbody>
                 {visible.map((row) => {
                   const isChecked = selected.has(row.keyword);
-                  const foreign =
-                    detectKeywordLanguage(row.keyword) === "foreign";
+                  const language = detectKeywordLanguage(row.keyword);
+                  const allowed = isKeywordAllowed(
+                    row.keyword,
+                    keywordLanguages,
+                  );
+                  const foreign = language !== "english" && !allowed;
                   return (
                     <tr
                       key={row.keyword}
@@ -200,10 +213,17 @@ export function GscQueryPicker({
                         {row.keyword}
                       </td>
                       <td>
-                        {foreign ? (
+                        {language === "traditional-chinese" && allowed ? (
+                          <span
+                            className="badge badge-xs border-0 bg-info/15 text-info"
+                            title="繁体中文查询词"
+                          >
+                            繁中
+                          </span>
+                        ) : foreign ? (
                           <span
                             className="badge badge-xs border-0 bg-warning/15 text-warning"
-                            title="非英文查询词（搜索量与 CPC 无可比性）"
+                            title="非当前站点允许的语言（搜索量与 CPC 无可比性）"
                           >
                             外文
                           </span>
@@ -249,9 +269,11 @@ export function GscQueryPicker({
         <p className="text-xs text-base-content/60">
           已选 {selected.size} 个
           {hiddenCount > 0
-            ? `（已隐藏 ${hiddenCount} 个：非英文 / 超长）`
+            ? `（已隐藏 ${hiddenCount} 个：非${languageLabel} / 超长）`
             : ""}
-          {pluralsRemoved > 0 ? `（另有 ${pluralsRemoved} 个复数词已在服务端去重）` : ""}
+          {pluralsRemoved > 0
+            ? `（另有 ${pluralsRemoved} 个复数词已在服务端去重）`
+            : ""}
           {selected.size > 0 && !loadedAll
             ? `（还有 ${matched - rows.length} 个未加载）`
             : ""}

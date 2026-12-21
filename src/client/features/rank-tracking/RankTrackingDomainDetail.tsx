@@ -280,6 +280,7 @@ export function RankTrackingDomainDetail({
             <AddKeywordsPanel
               configId={config.id}
               projectId={projectId}
+              keywordLanguages={config.keywordLanguages}
               onSuccess={handleKeywordsAdded}
               onCancel={() => setShowAddKeywords(false)}
             />
@@ -396,6 +397,7 @@ export function RankTrackingDomainDetail({
               locationCode={config.locationCode}
               locationName={config.locationName}
               serpDepth={config.serpDepth}
+              keywordLanguages={config.keywordLanguages}
               onCheckKeyword={(row) => requestCheck(1, [row.trackingKeywordId])}
               onCheckSelected={(keywordIds) =>
                 requestCheck(keywordIds.length, keywordIds)

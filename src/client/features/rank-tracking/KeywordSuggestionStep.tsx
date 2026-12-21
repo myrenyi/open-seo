@@ -12,6 +12,10 @@ import { addTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import { isLabsLocationCode } from "@/client/features/keywords/locations";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
+  isKeywordAllowed,
+  keywordLanguageFilterLabel,
+} from "@/shared/keyword-language-allowlist";
+import {
   AppDataTable,
   makeSelectionColumn,
   useAppTable,
@@ -130,6 +134,8 @@ type Props = {
   projectId: string;
   domain: string;
   locationCode: number;
+  /** Comma-separated keyword language allowlist for this tracker. */
+  keywordLanguages?: string;
   onDone: (configId: string) => void;
   onClose: () => void;
 };
@@ -139,6 +145,7 @@ export function KeywordSuggestionStep({
   projectId,
   domain,
   locationCode,
+  keywordLanguages,
   onDone,
   onClose,
 }: Props) {
@@ -172,13 +179,21 @@ export function KeywordSuggestionStep({
     enabled: labsSupported,
   });
 
-  const data = suggestionsQuery.data ?? [];
+  const rawSuggestions = suggestionsQuery.data;
+  const data = useMemo(
+    () =>
+      (rawSuggestions ?? []).filter((item) =>
+        isKeywordAllowed(item.keyword, keywordLanguages),
+      ),
+    [rawSuggestions, keywordLanguages],
+  );
+  const hiddenByLanguage = (rawSuggestions?.length ?? 0) - data.length;
+  const languageLabel = keywordLanguageFilterLabel(keywordLanguages);
 
   // Pre-select top 20 by traffic once data loads.
   useEffect(() => {
-    const items = suggestionsQuery.data;
-    if (items && items.length > 0 && !hasInitialized) {
-      const indexed = items.map((item, i) => ({
+    if (data.length > 0 && !hasInitialized) {
+      const indexed = data.map((item, i) => ({
         index: i,
         traffic: item.traffic ?? 0,
       }));
@@ -190,7 +205,7 @@ export function KeywordSuggestionStep({
       setRowSelection(initial);
       setHasInitialized(true);
     }
-  }, [suggestionsQuery.data, hasInitialized]);
+  }, [data, hasInitialized]);
 
   const table = useAppTable({
     data,
@@ -262,9 +277,7 @@ export function KeywordSuggestionStep({
         {sectionHeader("正在查找你的热门关键词...")}
         <div className="flex flex-col items-center justify-center gap-3 py-16">
           <Loader2 className="size-8 animate-spin text-primary" />
-          <p className="text-xs text-base-content/50">
-            通常只需几秒钟
-          </p>
+          <p className="text-xs text-base-content/50">通常只需几秒钟</p>
         </div>
       </>
     );
@@ -297,8 +310,7 @@ export function KeywordSuggestionStep({
         {sectionHeader("未找到排名数据")}
         <div className="flex flex-col items-center justify-center gap-3 py-16">
           <p className="text-xs text-base-content/50">
-            我们没有找到 {domain} 当前有排名的关键词。
-            你可以手动添加关键词。
+            我们没有找到 {domain} 当前有排名的关键词。 你可以手动添加关键词。
           </p>
           <button className="btn btn-primary btn-sm mt-2" onClick={onClose}>
             跳过
@@ -315,6 +327,9 @@ export function KeywordSuggestionStep({
       <div className="flex items-center justify-between">
         <p className="text-sm text-base-content/60">
           我们找到 {data.length} 个 {domain} 已有排名的关键词。
+          {hiddenByLanguage > 0
+            ? `（已按「${languageLabel}」过滤掉 ${hiddenByLanguage} 个其他语言词）`
+            : ""}
         </p>
       </div>
 

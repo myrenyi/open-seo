@@ -7,6 +7,7 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import type { KeywordLanguageAllowlist } from "@/shared/keyword-language-allowlist";
 
 type ConfigFields = {
   devices: "both" | "desktop" | "mobile";
@@ -18,6 +19,8 @@ type ConfigFields = {
   schedule: RankTrackingConfig["scheduleInterval"];
   /** How many times a keyword is sampled when the first result set misses it. */
   sampleCount: number;
+  /** Comma-separated keyword language allowlist ("en" or "en,zh-TW"). */
+  keywordLanguages: KeywordLanguageAllowlist;
 };
 
 export function useSaveConfigMutations(input: {
@@ -35,6 +38,7 @@ export function useSaveConfigMutations(input: {
     languageCode: fields.languageCode,
     scheduleInterval: fields.schedule,
     sampleCount: fields.sampleCount,
+    keywordLanguages: fields.keywordLanguages,
   };
 
   const createMutation = useMutation({

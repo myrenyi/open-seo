@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { makeSelectionColumn } from "@/client/components/table/AppDataTable";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { detectKeywordLanguage } from "@/shared/text-language";
+import { isKeywordAllowed } from "@/shared/keyword-language-allowlist";
 import type { GscTrackerPosition } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { GSC_DATA_LAG_DAYS } from "@/shared/gsc";
@@ -123,6 +124,7 @@ const cpcColumn: ColumnDef<RankTrackingRow> = {
 
 function makeKeywordColumn(
   onKeywordClick: (row: RankTrackingRow) => void,
+  keywordLanguages?: string,
 ): ColumnDef<RankTrackingRow> {
   return {
     id: "keyword",
@@ -131,7 +133,10 @@ function makeKeywordColumn(
       <SortableHeader column={column} label="关键词" id="keyword" />
     ),
     cell: ({ row }) => {
-      const foreign = detectKeywordLanguage(row.original.keyword) === "foreign";
+      const language = detectKeywordLanguage(row.original.keyword);
+      const allowed = isKeywordAllowed(row.original.keyword, keywordLanguages);
+      const blocked = !allowed && language !== "english";
+      const traditional = language === "traditional-chinese" && allowed;
       return (
         <span className="inline-flex items-center gap-1.5">
           <button
@@ -142,12 +147,19 @@ function makeKeywordColumn(
           >
             {row.original.keyword}
           </button>
-          {foreign ? (
+          {blocked ? (
             <span
               className="badge badge-xs shrink-0 border-0 bg-warning/15 text-warning"
-              title="非英文关键词（搜索量与 CPC 无可比性）"
+              title="当前站点不允许的语言（搜索量与 CPC 无可比性）"
             >
               外文
+            </span>
+          ) : traditional ? (
+            <span
+              className="badge badge-xs shrink-0 border-0 bg-info/15 text-info"
+              title="繁体中文关键词"
+            >
+              繁中
             </span>
           ) : null}
         </span>
@@ -257,11 +269,10 @@ function makeDeviceColumn(
             `本次实时查询没在前 ${serpDepth ?? 40} 条结果里找到本站，所以这里用 GSC 数据替代。`,
           ].join("");
           return (
-            <span
-              className="inline-flex items-center gap-1"
-              title={title}
-            >
-              <span className="font-mono text-xs">{gsc.position.toFixed(1)}</span>
+            <span className="inline-flex items-center gap-1" title={title}>
+              <span className="font-mono text-xs">
+                {gsc.position.toFixed(1)}
+              </span>
               <span className="badge badge-xs border-0 bg-info/15 text-info">
                 GSC
               </span>
@@ -371,6 +382,8 @@ export function useRankTrackingColumns(options: {
   countryLabel?: string;
   /** How many results the live check looks at, quoted in the GSC tooltip. */
   serpDepth?: number;
+  /** Keyword language allowlist for this tracker ("en" or "en,zh-TW"). */
+  keywordLanguages?: string;
 }): ColumnDef<RankTrackingRow>[] {
   const {
     showDesktop,
@@ -383,6 +396,7 @@ export function useRankTrackingColumns(options: {
     gscPositions,
     countryLabel,
     serpDepth,
+    keywordLanguages,
   } = options;
   const locationLabel = locationName
     ? formatLocationLabel(locationName, 2)
@@ -390,7 +404,7 @@ export function useRankTrackingColumns(options: {
   return useMemo(() => {
     const cols: ColumnDef<RankTrackingRow>[] = [
       makeSelectionColumn<RankTrackingRow>(selectAnchorRef),
-      makeKeywordColumn(onKeywordClick),
+      makeKeywordColumn(onKeywordClick, keywordLanguages),
     ];
     const bothDevices = showDesktop && showMobile;
     if (showDesktop) {
@@ -452,5 +466,6 @@ export function useRankTrackingColumns(options: {
     locationLabel,
     countryLabel,
     serpDepth,
+    keywordLanguages,
   ]);
 }
