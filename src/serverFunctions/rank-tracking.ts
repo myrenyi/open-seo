@@ -9,7 +9,7 @@ import {
 import { DEFAULT_SERP_DEPTH } from "@/shared/rank-tracking";
 import { paginateGscQueries } from "@/shared/gsc-queries";
 import { getLatestResults } from "@/server/features/rank-tracking/services/rankTrackingResults";
-import { AppError, asAppError } from "@/server/lib/errors";
+import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import {
   requireAuthenticatedContext,
@@ -238,17 +238,6 @@ export const estimateRankCheckCost = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     return RankTrackingService.estimateCost(data.configId, context.projectId);
   });
-
-function logAutoActionFailure(action: string, err: unknown) {
-  const appErr = asAppError(err);
-  if (appErr?.code === "PAYMENT_REQUIRED") {
-    console.info(`[rank-tracking] ${action} skipped: paid plan required`);
-  } else if (appErr?.code === "INSUFFICIENT_CREDITS") {
-    console.info(`[rank-tracking] ${action} skipped: insufficient credits`);
-  } else {
-    console.error(`[rank-tracking] ${action} failed:`, err);
-  }
-}
 
 /**
  * Projects the current organization owns that could get a rank tracker, with
@@ -605,23 +594,10 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       { kind: "direct_user_action" },
     );
 
-    // Importing keywords only stores them. A rank check is deliberately NOT
-    // started here: the user triggers checks manually ("仅手动"), so adding
-    // keywords never spends credits on its own.
+    // Importing keywords only stores them. Neither a rank check nor the paid
+    // keyword-metrics refresh runs here: both are triggered manually by the
+    // user, so adding keywords never spends money on its own.
     const checkTriggered = false;
-
-    // Fetch keyword metrics (awaited so they're in the DB before client re-fetches)
-    if (result.added > 0) {
-      try {
-        await RankTrackingService.refreshKeywordMetrics(
-          data.configId,
-          context.projectId,
-          context,
-        );
-      } catch (err) {
-        logAutoActionFailure("auto-metrics-refresh", err);
-      }
-    }
 
     return { ...result, checkTriggered };
   });
