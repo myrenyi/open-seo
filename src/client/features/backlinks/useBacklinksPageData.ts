@@ -231,6 +231,7 @@ export function navigateToBacklinksSearch(
     search: (prev) => ({
       ...prev,
       target: values.target,
+      recent: undefined,
       scope: toScopeSearchParam(values.target, values.scope),
       tab: undefined,
       page: undefined,

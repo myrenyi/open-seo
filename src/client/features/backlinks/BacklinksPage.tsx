@@ -133,7 +133,7 @@ export function BacklinksPage({
     (input: SearchTabInput | null) => {
       if (input?.type !== "backlinks") {
         navigate({
-          search: () => ({}),
+          search: () => ({ recent: true }),
           replace: true,
         });
         return;

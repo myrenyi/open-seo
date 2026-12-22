@@ -140,6 +140,7 @@ function getHistorySearchUpdate(
   return {
     ...buildDomainFiltersClearSearchUpdate(),
     domain: item.domain,
+    recent: undefined,
     scope: toScopeSearchParam(item.domain, item.scope),
     subdomains: undefined,
     sort: toSortSearchParam(item.sort),
@@ -170,6 +171,7 @@ function getSearchSubmitUpdate({
   return {
     ...buildDomainFiltersClearSearchUpdate(),
     domain,
+    recent: undefined,
     scope: toScopeSearchParam(domain, scope),
     subdomains: undefined,
     sort: toSortSearchParam(sort),
@@ -475,7 +477,7 @@ export function DomainOverviewPage({
     (input: SearchTabInput | null) => {
       if (input?.type !== "domain") {
         navigate({
-          search: () => ({}),
+          search: () => ({ recent: true }),
           replace: true,
         });
         return;
@@ -486,6 +488,7 @@ export function DomainOverviewPage({
           ...prev,
           ...buildDomainFiltersClearSearchUpdate(),
           domain: input.domain,
+          recent: undefined,
           scope: toScopeSearchParam(input.domain, input.scope),
           subdomains: undefined,
           sort: undefined,

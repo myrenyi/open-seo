@@ -55,6 +55,7 @@ export function BacklinksHistorySection({
               search={(prev) => ({
                 ...prev,
                 target: item.target,
+                recent: undefined,
                 scope: toScopeSearchParam(item.target, item.scope),
                 tab: undefined,
                 page: undefined,

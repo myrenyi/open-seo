@@ -51,14 +51,23 @@ function DomainOverviewRoute() {
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
   const projectMarket = useProjectMarket(projectId);
-  const routeState = getDomainRouteState(search, projectMarket);
+  // Default the page to the project's own domain; `recent` (set by the
+  // "最近搜索" button) opts back into the search-history list.
+  const routeState = getDomainRouteState(
+    {
+      ...search,
+      domain:
+        search.domain ?? (search.recent ? "" : (projectMarket?.domain ?? "")),
+    },
+    projectMarket,
+  );
 
   return (
     <DomainOverviewPage
       projectId={projectId}
       onShowRecentSearches={() => {
         void navigate({
-          search: () => ({}),
+          search: () => ({ recent: true }),
           replace: true,
         });
       }}

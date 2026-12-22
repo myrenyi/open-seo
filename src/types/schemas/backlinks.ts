@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { booleanSearchParamSchema } from "@/types/schemas/domain";
 import {
   RESEARCH_SCOPES,
   RESEARCH_SCOPE_PARAM_DESCRIPTION,
@@ -220,6 +221,8 @@ export const topPagesPageRequestSchema = backlinksPageRequestBase.extend({
 
 export const backlinksSearchSchema = z.object({
   target: z.string().optional(),
+  /** Explicitly ask for the recent-search list instead of the project domain. */
+  recent: booleanSearchParamSchema.optional(),
   scope: backlinksScopeParamSchema.optional().catch(undefined),
   tab: backlinksTabSchema.optional(),
   page: z.coerce.number().int().positive().optional().catch(undefined),

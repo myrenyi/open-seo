@@ -5,6 +5,7 @@ import {
   backlinksSearchSchema,
 } from "@/types/schemas/backlinks";
 import { defaultScopeForInput } from "@/shared/researchScope";
+import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 
 export const Route = createFileRoute("/_project/p/$projectId/backlinks")({
   validateSearch: backlinksSearchSchema,
@@ -14,8 +15,10 @@ export const Route = createFileRoute("/_project/p/$projectId/backlinks")({
 function BacklinksRoute() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
+  const project = useProjectMarket(projectId);
   const {
-    target = "",
+    target: searchTarget,
+    recent,
     scope: rawScope,
     tab = "backlinks",
     page = 1,
@@ -24,6 +27,10 @@ function BacklinksRoute() {
     order,
     view,
   } = Route.useSearch();
+  // Default the page to the project's own domain; `recent` (set by the
+  // "最近搜索" link) opts back into the search-history list.
+  const target =
+    searchTarget ?? (recent ? "" : (project?.domain ?? ""));
   const scope = rawScope ?? defaultScopeForInput(target);
 
   return (

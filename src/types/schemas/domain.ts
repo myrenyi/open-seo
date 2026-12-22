@@ -160,6 +160,8 @@ export const domainSearchSchema = z.object({
   scope: researchScopeSchema.optional().catch(undefined),
   /** Legacy param: pre-scope URLs encoded "Include subdomains" here. */
   subdomains: booleanSearchParamSchema.optional(),
+  /** Explicitly ask for the recent-search list instead of the project domain. */
+  recent: booleanSearchParamSchema.optional(),
   sort: z.enum(domainSortModes).optional(),
   order: z.enum(domainSortOrders).optional(),
   tab: z.enum(domainTabs).optional(),

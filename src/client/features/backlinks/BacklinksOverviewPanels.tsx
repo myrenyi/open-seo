@@ -28,6 +28,7 @@ export function BacklinksOverviewPanels({
           params={{ projectId }}
           search={{
             target: undefined,
+            recent: true,
             scope: undefined,
             tab: undefined,
             page: undefined,
