@@ -493,15 +493,16 @@ async function listSpends(input: {
   const projectIds = await getProjectIdsForOrganization(input.organizationId);
   if (projectIds.length === 0) return [];
 
-  const scope = input.projectId
-    ? [inArray(rankCheckSpends.projectId, projectIds)]
-    : [];
+  // Always keep the ledger inside the caller's organization; a project
+  // filter narrows it further rather than replacing the org boundary.
+  const scope = [inArray(rankCheckSpends.projectId, projectIds)];
   if (input.projectId) {
     scope.push(eq(rankCheckSpends.projectId, input.projectId));
   }
 
   const query = db.select().from(rankCheckSpends);
-  return (scope.length > 0 ? query.where(and(...scope)) : query)
+  return query
+    .where(and(...scope))
     .orderBy(desc(rankCheckSpends.createdAt))
     .limit(input.limit);
 }

@@ -62,7 +62,7 @@ export function RankCheckSpendsModal({
     for (const row of rows) {
       const current = map.get(row.domain) ?? { checks: 0, usd: 0, keywords: 0 };
       current.checks += 1;
-      current.usd += row.costUsd;
+      current.usd += row.costUsd ?? 0;
       current.keywords += row.keywordCount;
       map.set(row.domain, current);
     }
@@ -265,7 +265,7 @@ export function RankCheckSpendsModal({
                         {row.method === "queued" ? "队列" : "实时"}
                       </td>
                       <td className="text-right font-mono text-sm">
-                        ${row.costUsd.toFixed(4)}
+                        ${(row.costUsd ?? 0).toFixed(4)}
                       </td>
                       <td className="text-right font-mono text-sm">
                         {row.costCredits}

@@ -83,11 +83,17 @@ export function SpendTrendChart({ buckets }: { buckets: SpendBucket[] }) {
               tickFormatter={(value: number) => `$${value.toFixed(2)}`}
             />
             <Tooltip
-              content={(props: TooltipContentProps<number, string>) => (
-                <SpendTooltip
-                  payload={props.payload as unknown as SpendBucket[]}
-                />
-              )}
+              content={(props: TooltipContentProps<number, string>) => {
+                if (!props.active) return null;
+                // Recharts v3 hands us wrapper entries ({ dataKey, value,
+                // payload: <original row> }), not the original buckets.
+                const entry = props.payload?.[0] as
+                  | { payload?: SpendBucket }
+                  | undefined;
+                const bucket = entry?.payload;
+                if (!bucket) return null;
+                return <SpendTooltip bucket={bucket} />;
+              }}
               cursor={{ fill: "rgba(150,150,150,0.12)" }}
             />
             <Bar
@@ -125,9 +131,8 @@ function shortenLabel(label: string): string {
     .replace(/ 周$/, "");
 }
 
-function SpendTooltip({ payload }: { payload: SpendBucket[] }) {
-  const row = payload?.[0];
-  if (!row) return null;
+function SpendTooltip({ bucket }: { bucket: SpendBucket }) {
+  const row = bucket;
   return (
     <div className="rounded-md border border-base-300 bg-base-100 px-3 py-2 shadow-sm space-y-0.5">
       <p className="text-xs font-medium">{row.label}</p>
@@ -135,7 +140,7 @@ function SpendTooltip({ payload }: { payload: SpendBucket[] }) {
         {row.checks} 次检查 · {row.keywords} 词次
       </p>
       <p className="text-sm font-semibold tabular-nums">
-        ${row.costUsd.toFixed(4)}
+        ${(row.costUsd ?? 0).toFixed(4)}
         <span className="ml-1.5 text-xs font-normal text-base-content/55">
           {row.costCredits} 积分
         </span>
