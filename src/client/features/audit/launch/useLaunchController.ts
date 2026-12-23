@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import {
   shouldValidateFieldOnChange,
 } from "@/client/lib/forms";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 
 function getLaunchValidationErrors(
   value: LaunchFormValues,
@@ -46,6 +48,8 @@ export function useLaunchController({
   isFreePlan: boolean;
   onAuditStarted: (auditId: string) => void;
 }) {
+  const project = useProjectMarket(projectId);
+  const projectStartUrl = project?.domain ? `https://${project.domain}` : "";
   const maxPagesLimit = getMaxPagesLimit(isFreePlan);
   const historyQuery = useQuery({
     queryKey: ["audit-history", projectId],
@@ -57,7 +61,10 @@ export function useLaunchController({
   });
 
   const launchForm = useForm({
-    defaultValues: DEFAULT_LAUNCH_FORM_VALUES,
+    defaultValues: {
+      ...DEFAULT_LAUNCH_FORM_VALUES,
+      url: projectStartUrl,
+    },
     validators: {
       onChange: ({ formApi, value }) =>
         getLaunchValidationErrors(
@@ -97,6 +104,15 @@ export function useLaunchController({
       }
     },
   });
+
+  // The projects query may resolve after the form mounts. Fill the URL with
+  // the project's own domain as soon as it is known — but never overwrite a
+  // value the user has already typed.
+  useEffect(() => {
+    if (!projectStartUrl) return;
+    if (launchForm.state.values.url.trim() !== "") return;
+    launchForm.setFieldValue("url", projectStartUrl);
+  }, [launchForm, projectStartUrl]);
 
   return {
     launchForm,
