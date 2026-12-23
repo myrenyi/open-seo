@@ -62,6 +62,13 @@ const ACTIVE_WORKFLOW_STATUSES = new Set<RankCheckWorkflowStatus["status"]>([
 ]);
 
 const RANK_CHECK_STARTUP_GRACE_MS = 60 * 1000;
+// A dev-server restart (or a workflow instance whose runner died) can leave
+// the persisted instance status at "running"/"waiting" forever. After these
+// thresholds a run is treated as stale even if the instance claims to be live.
+const RANK_CHECK_MAX_ACTIVE_MS = 24 * 60 * 60 * 1000;
+// Once every keyword is checked, finalisation takes seconds. If it never
+// happens, the run died mid-finalize.
+const RANK_CHECK_FINALIZE_GRACE_MS = 30 * 60 * 1000;
 
 async function getRankCheckWorkflowStatus(
   runId: string,
@@ -101,6 +108,19 @@ async function getStaleRankCheckRunReason(input: {
   runId: string;
   ageMs: number;
 }) {
+  if (input.ageMs > RANK_CHECK_MAX_ACTIVE_MS) {
+    return "检查已超过 24 小时仍未结束，视为已中断";
+  }
+  const total = input.run?.keywordsTotal ?? 0;
+  const checked = input.run?.keywordsChecked ?? 0;
+  if (
+    total > 0 &&
+    checked >= total &&
+    input.ageMs > RANK_CHECK_FINALIZE_GRACE_MS
+  ) {
+    return "所有关键词已检查完毕但一直未完成收尾，视为已中断";
+  }
+
   const workflowStatus = await getRankCheckWorkflowStatus(input.runId);
 
   if (workflowStatus && ACTIVE_WORKFLOW_STATUSES.has(workflowStatus.status)) {
