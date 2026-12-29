@@ -9,7 +9,10 @@ import {
 } from "@/shared/keyword-language-allowlist";
 import { isKeywordTooLong } from "@/shared/keyword-length";
 
-const PAGE_SIZE = 300;
+// The server already pulls the property's whole Search Console query set (up
+// to 10,000 rows) before slicing, so one request can carry the full list —
+// no repeated "加载更多" clicks for normal properties.
+const PAGE_SIZE = 10_000;
 
 type GscQueryRow = {
   keyword: string;
@@ -20,8 +23,8 @@ type GscQueryRow = {
 
 /**
  * Picks queries straight from Search Console, ordered by impressions so the
- * words Google already shows the site for come first. The list pages in, so a
- * property with thousands of queries can still be picked from in full.
+ * words Google already shows the site for come first. The whole query set is
+ * fetched in one shot, so 「全选」 reaches every query without clicking「加载更多」.
  */
 export function GscQueryPicker({
   projectId,
@@ -58,7 +61,9 @@ export function GscQueryPicker({
       }),
     initialPageParam: 0,
     getNextPageParam: (last) =>
-      last.rows.length < PAGE_SIZE ? undefined : last.offset + PAGE_SIZE,
+      last.offset + last.rows.length < last.matched
+        ? last.offset + last.rows.length
+        : undefined,
   });
 
   const rows = useMemo(
@@ -134,7 +139,9 @@ export function GscQueryPicker({
             disabled={visible.length === 0}
             title={`选中已加载的 ${visible.length} 个查询词`}
           >
-            全选已加载的 {visible.length}
+            {loadedAll
+              ? `全选 ${visible.length} 个`
+              : `全选已加载的 ${visible.length}`}
           </button>
           <button
             type="button"
