@@ -60,7 +60,7 @@ const projectNavItems = [
   },
   {
     to: "/p/$projectId/indexnow" as const,
-    label: "IndexNow 推送",
+    label: "推送",
     icon: Send,
   },
   {
