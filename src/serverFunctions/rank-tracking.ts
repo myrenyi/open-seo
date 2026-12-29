@@ -561,7 +561,7 @@ export const getGscTopQueries = createServerFn({ method: "POST" })
       /** Substring filter over the query text. */
       search: z.string().trim().max(200).optional(),
       /** How many rows to return after filtering. */
-      limit: z.number().int().min(1).max(10_000).default(300),
+      limit: z.number().int().min(1).max(20_000).default(300),
       /** Rows to skip — lets the picker page through the whole query set. */
       offset: z.number().int().min(0).default(0),
     }),

@@ -36,8 +36,10 @@ export const KEYWORDS_PER_BATCH = 20;
  *  this is much higher than the raw request time — measured at 30-60s. */
 export const SECONDS_PER_BATCH = 40;
 
-/** Soft application limit for keywords per rank tracking config */
-export const MAX_KEYWORDS_PER_CONFIG = 5000;
+/** Soft application limit for keywords per rank tracking config. Aligned
+ *  with the GSC query ceiling (20 × 1000 rows) so one 全选 can import the
+ *  whole query list. */
+export const MAX_KEYWORDS_PER_CONFIG = 20_000;
 
 /** Default SERP depth: 5 pages (top 50 results). */
 export const DEFAULT_SERP_DEPTH = 50;

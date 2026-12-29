@@ -9,6 +9,7 @@ import {
 } from "@/serverFunctions/rank-tracking";
 import { Modal } from "@/client/components/Modal";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { MAX_KEYWORDS_PER_CONFIG } from "@/shared/rank-tracking";
 
 /** Markets a tracker can run in. The language code must be one the SERP API
  *  supports — an unknown code is a charged failure. */
@@ -286,7 +287,7 @@ export function RankTrackingBulkSetupModal({
                         <input
                           type="number"
                           min={1}
-                          max={5000}
+                          max={MAX_KEYWORDS_PER_CONFIG}
                           className="input input-bordered input-xs w-full"
                           value={targetFor(candidate.projectId)}
                           onChange={(event) =>

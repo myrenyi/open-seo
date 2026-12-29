@@ -100,17 +100,39 @@ export function findPluralFormsOf(
 ): string[] {
   const base = word.trim().toLowerCase();
   if (!base) return [];
+  return indexPluralForms(present).get(base) ?? [];
+}
 
-  const found: string[] = [];
+/**
+ * Indexes the tracked keywords that are the plural of exactly one singular
+ * word, keyed by that singular. `reconcilePluralKeywords` resolves evictions
+ * through this index instead of re-scanning the whole tracked set for every
+ * incoming keyword — that scan is O(batch × tracked) and takes tens of seconds
+ * once a tracker holds 8k+ words.
+ *
+ * A tracked keyword only qualifies when none of its other singular readings is
+ * also tracked — the same ambiguity rule as {@link findPluralFormsOf}.
+ */
+function indexPluralForms(present: ReadonlySet<string>): Map<string, string[]> {
+  const index = new Map<string, string[]>();
   for (const candidate of present) {
-    if (candidate === base) continue;
     const variants = singularVariants(candidate);
-    if (!variants.includes(base)) continue;
-    const rivals = variants.filter((v) => v !== base && present.has(v));
-    if (rivals.length > 0) continue;
-    found.push(candidate);
+    if (variants.length === 0) continue;
+    const trackedVariants = new Set(variants.filter((v) => present.has(v)));
+    if (trackedVariants.size > 1) continue;
+    const bases =
+      trackedVariants.size === 1
+        ? [...trackedVariants]
+        : [...new Set(variants)];
+    for (const base of bases) {
+      // A keyword is never reported as a plural of itself.
+      if (base === candidate) continue;
+      const existing = index.get(base);
+      if (existing) existing.push(candidate);
+      else index.set(base, [candidate]);
+    }
   }
-  return found;
+  return index;
 }
 
 /** Outcome of reconciling an incoming batch against the tracked keywords. */
@@ -144,6 +166,10 @@ export function reconcilePluralKeywords(
     incoming.map((k) => k.trim().toLowerCase()).filter(Boolean),
   );
 
+  // Built once so resolving evictions is O(1) per incoming keyword rather
+  // than O(tracked): the whole reconcile stays linear at 8k+ keywords.
+  const pluralForms = indexPluralForms(trackedSet);
+
   const toAdd: string[] = [];
   const toRemove: string[] = [];
   const skipped: string[] = [];
@@ -156,7 +182,7 @@ export function reconcilePluralKeywords(
       continue;
     }
     toAdd.push(word);
-    for (const plural of findPluralFormsOf(word, trackedSet)) {
+    for (const plural of pluralForms.get(word) ?? []) {
       if (!toRemove.includes(plural)) toRemove.push(plural);
     }
   }

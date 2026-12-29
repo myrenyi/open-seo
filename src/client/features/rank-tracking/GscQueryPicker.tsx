@@ -10,9 +10,9 @@ import {
 import { isKeywordTooLong } from "@/shared/keyword-length";
 
 // The server already pulls the property's whole Search Console query set (up
-// to 10,000 rows) before slicing, so one request can carry the full list —
-// no repeated "加载更多" clicks for normal properties.
-const PAGE_SIZE = 10_000;
+// to 20,000 rows) before slicing, so one request carries the full list —
+// no repeated "加载更多" clicks even for sites with 8,000+ queries.
+const PAGE_SIZE = 20_000;
 
 type GscQueryRow = {
   keyword: string;
